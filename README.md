@@ -1,4 +1,4 @@
-# 🎵 Guess That Song
+# Guess That Song
 
 A local web game that plays short snippets from your music library — you guess
 the song title (1 pt) and artist (1 pt), with fuzzy ("blurry") matching so
@@ -45,11 +45,11 @@ python3 server.py ~/Music "~/External Drive/FLACs"
 ```
 
 **Or pick a folder from the game itself:** click **📁 Choose music folder…**
-on the home screen and select any folder in the native dialog. Its audio files
-are copied into the game's library (`~/Music/GuessTheSong/`) and scanned
-immediately — no restart needed, and the choice is remembered via
-`library.json`. (Browsers don't expose absolute paths for security reasons,
-so files are uploaded rather than referenced in place.)
+on the home screen — macOS opens its native folder dialog and the chosen
+folder is linked directly. Files are read **in place** (nothing is copied),
+the library rescans immediately, no restart needed, and the choice is
+remembered via `library.json`. (The server asks macOS for the path via
+AppleScript, which works because the game runs on your own machine.)
 
 If you don't pass a folder on the command line, the server looks for
 `library.json` next to `server.py`:

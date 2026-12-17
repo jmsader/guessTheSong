@@ -20,13 +20,11 @@
       🏆 High score: <span id="highscore-value">0%</span>
     </div>
 
-    <!-- Native folder picker (no header label): audio files are copied into
-         the game's managed library (~/Music/GuessTheSong) and scanned
-         immediately (see app.js) -->
+    <!-- Free-select: the server opens a native macOS folder dialog
+         (AppleScript); the chosen folder is linked directly and files are
+         read in place — nothing is copied (see /api/library/pick) -->
     <div class="setting-group">
       <button id="pick-dir-btn" class="btn dir-pick-btn">📁 Choose music folder…</button>
-      <!-- hidden: webkitdirectory makes the browser open a folder dialog -->
-      <input type="file" id="music-dir-file" webkitdirectory directory multiple class="hidden">
     </div>
 
     <!-- Full library is the default; clicking this text box opens the filter overlay -->

@@ -16,6 +16,7 @@ import json
 import os
 import re
 import struct
+import subprocess
 import sys
 import threading
 import urllib.parse
@@ -27,9 +28,6 @@ PORT_DEFAULT = 8765
 AUDIO_EXTS = {".mp3", ".m4a", ".aac", ".flac", ".wav", ".aiff", ".aif"}
 PROJECT_DIR = Path(__file__).resolve().parent
 STATIC_DIR = PROJECT_DIR / "static"       # index.html, app.js, style.css
-# Folders picked in the browser land here (the browser can't reveal absolute
-# paths, so uploaded audio is copied into this managed library instead).
-UPLOAD_DIR = Path.home() / "Music" / "GuessTheSong"
 COVER_CACHE_DIR = PROJECT_DIR / ".cover_cache"  # downloaded/embedded art cache
 
 # ---------------------------------------------------------------- config ----
@@ -482,8 +480,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         GET  /api/library     → JSON track list (rescans with per-file cache)
         POST /api/library/dirs→ link a new music folder (updates library.json,
                                 rescans immediately — no server restart needed)
-        POST /api/library/upload→ receive one uploaded audio file (from the
-                                browser's native folder picker) into UPLOAD_DIR
+        POST /api/library/pick → open a native macOS "choose folder" dialog
+                                and link the chosen directory (files stay in place)
         /audio/<id>           → audio file, HTTP Range supported for <audio> seeking
         /cover/<id>           → cover art bytes (embedded or iTunes fallback)
         everything else       → static files from static/ (path-traversal guarded)
@@ -587,11 +585,48 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return
         self._send_file(str(fs_path))
 
+    def _link_dir(self, path):
+        """Persist a music folder as the active library and rescan it live."""
+        try:
+            (PROJECT_DIR / "library.json").write_text(
+                json.dumps({"music_dirs": [path]}, indent=2))
+        except OSError as e:
+            self._send_json({"error": f"could not save library.json: {e}"}, 500)
+            return
+        LIBRARY.dirs = [path]
+        tracks = LIBRARY.scan_full()
+        print(f"📁 Linked folder: {path} ({len(tracks)} tracks found)")
+        self._send_json({"ok": True, "dirs": [path], "count": len(tracks)})
+
     def do_POST(self):
         parsed = urllib.parse.urlparse(self.path)
 
+        if parsed.path == "/api/library/pick":
+            # Free-select: ask macOS itself for a folder via the native dialog.
+            # The server runs on this machine, so osascript returns an absolute
+            # path — files are read in place, nothing is copied anywhere.
+            try:
+                out = subprocess.run(
+                    ["osascript", "-e",
+                     'POSIX path of (choose folder with prompt '
+                     '"Choose your music folder")'],
+                    capture_output=True, text=True, timeout=300)
+            except Exception as e:
+                self._send_json({"error": f"folder dialog failed: {e}"}, 500)
+                return
+            if out.returncode != 0 or not out.stdout.strip():
+                # user pressed Cancel (or the dialog is unavailable) — not an error
+                self._send_json({"ok": False, "cancelled": True})
+                return
+            path = os.path.abspath(out.stdout.strip())
+            if not os.path.isdir(path):
+                self._send_json({"error": f"not a folder: {path}"}, 400)
+                return
+            self._link_dir(path)
+            return
+
         if parsed.path == "/api/library/dirs":
-            # Link a music folder from the game UI. Safe-ish because this
+            # Link a music folder by typing its path. Safe-ish because this
             # server only binds to 127.0.0.1 (local machine only).
             try:
                 length = int(self.headers.get("Content-Length", 0))
@@ -607,54 +642,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             if not os.path.isdir(path):
                 self._send_json({"error": f"not a folder: {path}"}, 400)
                 return
-            # persist so the choice survives restarts, then swap it in live
-            try:
-                (PROJECT_DIR / "library.json").write_text(
-                    json.dumps({"music_dirs": [path]}, indent=2))
-            except OSError as e:
-                self._send_json({"error": f"could not save library.json: {e}"}, 500)
-                return
-            LIBRARY.dirs = [path]
-            tracks = LIBRARY.scan_full()
-            print(f"📁 Linked folder: {path} ({len(tracks)} tracks found)")
-            self._send_json({"ok": True, "dirs": [path], "count": len(tracks)})
-            return
-
-        if parsed.path == "/api/library/upload":
-            # One file per request; the browser sends its folder-relative path
-            # in ?name= and the raw audio bytes as the request body.
-            rel = urllib.parse.parse_qs(parsed.query).get("name", [""])[0]
-            # sanitize: keep subfolders, but never allow escaping UPLOAD_DIR
-            parts = [p for p in rel.replace("\\", "/").split("/")
-                     if p not in ("", ".", "..") and not p.startswith(("/", "~"))]
-            if not parts:
-                self._send_json({"error": "bad file name"}, 400)
-                return
-            dest = UPLOAD_DIR.joinpath(*parts)
-            try:
-                length = int(self.headers.get("Content-Length", 0))
-                dest.parent.mkdir(parents=True, exist_ok=True)
-                remaining = length
-                with open(dest, "wb") as f:   # stream to disk, not memory
-                    while remaining > 0:
-                        chunk = self.rfile.read(min(64 * 1024, remaining))
-                        if not chunk:
-                            break
-                        f.write(chunk)
-                        remaining -= len(chunk)
-            except OSError as e:
-                self._send_json({"error": f"could not save file: {e}"}, 500)
-                return
-            # make sure the upload folder is the active library (idempotent)
-            up = str(UPLOAD_DIR)
-            if LIBRARY.dirs != [up]:
-                LIBRARY.dirs = [up]
-                try:
-                    (PROJECT_DIR / "library.json").write_text(
-                        json.dumps({"music_dirs": [up]}, indent=2))
-                except OSError:
-                    pass  # live scan still works even if saving fails
-            self._send_json({"ok": True})
+            self._link_dir(path)
             return
 
         self._send_json({"error": "not found"}, 404)

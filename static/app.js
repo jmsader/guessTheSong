@@ -489,36 +489,22 @@ $("again-btn").addEventListener("click", () => showScreen("home"));
 
 // ---------------- music folder picker ----------------
 
-// Extensions the server accepts; anything else in the picked folder is skipped.
-const AUDIO_EXTS = new Set(["mp3", "m4a", "aac", "flac", "wav", "aiff", "aif"]);
-
-/** Native folder dialog → upload each audio file to the server, which copies
- *  them into its managed library (~/Music/GuessTheSong) and rescans. The
- *  browser hides absolute paths for security, so we send file bytes instead. */
-$("pick-dir-btn").addEventListener("click", () => $("music-dir-file").click());
-$("music-dir-file").addEventListener("change", async (e) => {
-  const files = [...e.target.files].filter((f) => {
-    const ext = f.name.split(".").pop().toLowerCase();
-    return AUDIO_EXTS.has(ext);
-  });
-  e.target.value = ""; // reset so re-picking the same folder fires change again
-  if (!files.length) {
-    $("library-status").textContent = "⚠️ No audio files in that folder.";
-    return;
-  }
+/** Free-select: clicking asks the *server* (running on this machine) to open a
+ *  native macOS "choose folder" dialog via AppleScript. The chosen folder is
+ *  linked directly — files are read in place, nothing is copied anywhere. */
+$("pick-dir-btn").addEventListener("click", async () => {
+  $("library-status").textContent = "Waiting for the macOS folder dialog…";
   try {
-    for (let i = 0; i < files.length; i++) {
-      $("library-status").textContent = `Adding songs… ${i + 1}/${files.length}`;
-      // webkitRelativePath keeps subfolder structure; server sanitizes it
-      const rel = files[i].webkitRelativePath || files[i].name;
-      const res = await fetch("/api/library/upload?name=" + encodeURIComponent(rel), {
-        method: "POST",
-        body: files[i], // raw bytes as the request body
-      });
-      const data = await readJson(res);
-      if (!res.ok) throw new Error(data.error || "upload failed");
+    const res = await fetch("/api/library/pick", { method: "POST" });
+    const data = await readJson(res);
+    if (data.cancelled) {
+      $("library-status").textContent = ""; // user hit Cancel — stay quiet
+      return;
     }
+    if (!res.ok) throw new Error(data.error || "could not link folder");
     await loadLibrary(); // refresh tracks + genre dropdowns
+    $("library-status").textContent =
+      `📁 Linked ${data.count} tracks from the chosen folder.`;
   } catch (err) {
     $("library-status").textContent = `⚠️ ${err.message}`;
   }
