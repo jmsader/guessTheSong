@@ -162,6 +162,7 @@ async function loadLibrary() {
       const name = full.split("/").filter(Boolean).pop() || full;
       $("pick-dir-btn").textContent = `📁 ${name} — ${state.library.length} tracks`;
     }
+    updateFilterNote(); // keep the remaining-songs note in sync with new library
     if (state.library.length === 0) {
       $("library-status").textContent =
         "⚠️ No audio files found. Choose a music folder above to add some.";
@@ -575,6 +576,35 @@ function openFilter() {
   renderDropdown("artist");
   $("filter-overlay").classList.remove("hidden");
 }
+/** Count how many library tracks survive the currently applied filter. */
+function filteredCount() {
+  const f = state.filter;
+  return state.library.filter((t) =>
+    (!f.genre || t.genre === f.genre) && (!f.artist || t.artist === f.artist)
+  ).length;
+}
+
+/** Refresh the home-screen filter UI: the text-box label shows the active
+ *  pick + remaining count (like the folder button does for its track count),
+ *  and a note underneath spells out "X of Y songs match". Called whenever
+ *  the filter is applied or the library changes. */
+function updateFilterNote() {
+  const f = state.filter;
+  const total = state.library.length;
+  if (!f.enabled || !total) {
+    // no filter (or nothing loaded): plain prompt, no note
+    $("filter-open").textContent = "Filter by genre / artist";
+    $("filter-count-note").textContent = "";
+    return;
+  }
+  const n = filteredCount();
+  // label mirrors the folder button's style: pick — count
+  // ("All tracks" when Apply was hit with both dropdowns left on All)
+  const pick = [f.genre, f.artist].filter(Boolean).join(" · ") || "All tracks";
+  $("filter-open").textContent = `${pick} — ${n} song${n === 1 ? "" : "s"}`;
+  $("filter-count-note").textContent = `🎯 ${n} of ${total} songs match`;
+}
+
 function applyFilter() {
   // commit the drafts; × / backdrop-click leaves state.filter untouched
   state.filter = {
@@ -582,6 +612,7 @@ function applyFilter() {
     genre: filterDraft.genre,
     artist: filterDraft.artist,
   };
+  updateFilterNote(); // reflect the new pick + remaining count immediately
   closeFilter();
 }
 function closeFilter() {

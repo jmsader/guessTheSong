@@ -8,7 +8,7 @@
 <title>Guess That Song 🤠</title>
 <!-- Version query (?v=…) busts browser caches after updates — bump it
      whenever app.js/style.css change so clients never run stale code. -->
-<link rel="stylesheet" href="/style.css?v=20261217j">
+<link rel="stylesheet" href="/style.css?v=20261217k">
 </head>
 <body>
 
@@ -29,9 +29,12 @@
       <button id="pick-dir-btn" class="btn dir-pick-btn">📁 Choose music folder…</button>
     </div>
 
-    <!-- Full library is the default; clicking this text box opens the filter overlay -->
+    <!-- Full library is the default; clicking this text box opens the filter overlay.
+         Its label + the note below update live with the applied filter and
+         remaining song count (see updateFilterNote in app.js). -->
     <div class="setting-group filter-open-group">
       <div id="filter-open" class="filter-open-box">Filter by genre / artist</div>
+      <p id="filter-count-note" class="status-line"></p>
     </div>
 
     <!-- Number of rounds; "all" uses every track in the pool -->
@@ -91,7 +94,7 @@
     <span id="feedback-symbol"></span>
     <!-- Zero-point consolation prize: a very good boy who'll fetch 'em next time -->
     <div id="feedback-dog" class="hidden">
-      <img src="/dog.jpg?v=20261217j" alt="A black dog in the grass">
+      <img src="/dog.jpg?v=20261217k" alt="A black dog in the grass">
       <p>You'll fetch 'em next time</p>
     </div>
   </div>
@@ -145,6 +148,6 @@
   </div>
 </div>
 
-<script src="/app.js?v=20261217j"></script>
+<script src="/app.js?v=20261217k"></script>
 </body>
 </html>
