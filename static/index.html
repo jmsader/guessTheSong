@@ -6,7 +6,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Guess That Song 🎵</title>
-<link rel="stylesheet" href="/style.css">
+<!-- Version query (?v=…) busts browser caches after updates — bump it
+     whenever app.js/style.css change so clients never run stale code. -->
+<link rel="stylesheet" href="/style.css?v=20261217a">
 </head>
 <body>
 
@@ -126,6 +128,6 @@
   </div>
 </div>
 
-<script src="/app.js"></script>
+<script src="/app.js?v=20261217a"></script>
 </body>
 </html>
