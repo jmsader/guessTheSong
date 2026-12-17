@@ -316,9 +316,9 @@ function loadRound() {
 
 function updateSnippetDisplay() {
   $("snippet-len-display").textContent = state.snippetLen.toFixed(2) + "s";
-  // keep the per-field point labels next to each guess box in sync
-  const pts = pointsPerField();
-  document.querySelectorAll(".pts").forEach((el) => (el.textContent = `(${fmtPts(pts)} pt)`));
+  // single master readout: total points available this round (both fields),
+  // always shown — 100 at 0.1s scaling down to 50 at the 10s max
+  $("master-pts").textContent = `${fmtPts(2 * pointsPerField())} pts`;
 }
 
 /** Trim float noise for display: 50 → "50", 48.74 → "48.74". */

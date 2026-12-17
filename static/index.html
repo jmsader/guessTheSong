@@ -8,7 +8,7 @@
 <title>Guess That Song 🤠</title>
 <!-- Version query (?v=…) busts browser caches after updates — bump it
      whenever app.js/style.css change so clients never run stale code. -->
-<link rel="stylesheet" href="/style.css?v=20261217m">
+<link rel="stylesheet" href="/style.css?v=20261217n">
 </head>
 <body>
 
@@ -65,7 +65,10 @@
   <!-- Snippet player: Play restarts from 0:00; +buttons stack onto the
        cumulative snippet length (e.g. two +1 taps → first 2.1s). -->
   <div class="player-card">
-    <p class="snippet-length">Playing first <strong id="snippet-len-display">0.10s</strong></p>
+    <!-- single master points readout: total available this round
+         (2 × per-field value), always shown — 100 at 0.1s down to 50 at 10s -->
+    <p class="snippet-length">Playing first <strong id="snippet-len-display">0.10s</strong>
+      · worth <strong id="master-pts" class="pts">100 pts</strong></p>
     <button id="play-btn" class="btn btn-play">▶ Play</button>
     <div class="increment-row">
       <button class="btn btn-inc" data-inc="0.1">+0.1s</button>
@@ -75,15 +78,15 @@
     </div>
   </div>
 
-  <!-- Two independent guess boxes; the per-field point value shown in each
-       label updates live with the snippet length (50 pts @ 0.1s → 25 @ 10s) -->
+  <!-- Two independent guess boxes; the round's total point value lives in
+       the single master readout above (100 @ 0.1s → 50 @ 10s) -->
   <div class="guess-card">
     <div class="guess-field">
-      <label>Song title <span class="pts">(50 pt)</span></label>
+      <label>Song title</label>
       <input type="text" id="guess-song" placeholder="Song name…" autocomplete="off">
     </div>
     <div class="guess-field">
-      <label>Artist <span class="pts">(50 pt)</span></label>
+      <label>Artist</label>
       <input type="text" id="guess-artist" placeholder="Artist name…" autocomplete="off">
     </div>
     <button id="submit-btn" class="btn btn-primary">Submit Guess</button>
@@ -94,7 +97,7 @@
     <span id="feedback-symbol"></span>
     <!-- Zero-point consolation prize: a very good boy who'll fetch 'em next time -->
     <div id="feedback-dog" class="hidden">
-      <img src="/dog.jpg?v=20261217m" alt="A black dog in the grass">
+      <img src="/dog.jpg?v=20261217n" alt="A black dog in the grass">
       <p>You'll fetch 'em next time</p>
     </div>
   </div>
@@ -148,6 +151,6 @@
   </div>
 </div>
 
-<script src="/app.js?v=20261217m"></script>
+<script src="/app.js?v=20261217n"></script>
 </body>
 </html>
