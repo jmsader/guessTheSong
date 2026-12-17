@@ -4,6 +4,20 @@
 
 const $ = (id) => document.getElementById(id); // shorthand getElementById
 
+/** Parse a fetch response as JSON, with a friendly fallback: an old server
+ *  process (started before an endpoint existed) answers with an HTML error
+ *  page, and res.json() would otherwise throw "unexpected token <". */
+async function readJson(res) {
+  try {
+    return await res.json();
+  } catch {
+    throw new Error(
+      `Server returned an unexpected response (HTTP ${res.status}). ` +
+      "Restart it: python3 server.py"
+    );
+  }
+}
+
 // All mutable game state lives here so it's easy to reset between games.
 const state = {
   library: [],        // all tracks from server
@@ -137,7 +151,7 @@ function refreshHighScoreBanner() {
 async function loadLibrary() {
   try {
     const res = await fetch("/api/library");
-    const data = await res.json();
+    const data = await readJson(res);
     state.library = data.tracks || [];
     populateGenres();
     if (state.library.length === 0) {
@@ -501,7 +515,8 @@ $("music-dir-file").addEventListener("change", async (e) => {
         method: "POST",
         body: files[i], // raw bytes as the request body
       });
-      if (!res.ok) throw new Error((await res.json()).error || "upload failed");
+      const data = await readJson(res);
+      if (!res.ok) throw new Error(data.error || "upload failed");
     }
     await loadLibrary(); // refresh tracks + genre dropdowns
   } catch (err) {
