@@ -53,9 +53,10 @@ function currentPct() {
   return Math.round((sum / state.roundPcts.length) * 10) / 10;
 }
 
-// One shared <audio> element; snippets are cut off via requestAnimationFrame.
+// One shared <audio> element; snippets are cut off by a timer + rAF race.
 const audio = new Audio();
-let rafId = null; // handle for the rAF loop that stops playback on time
+let rafId = null;     // handle for the rAF loop that stops playback on time
+let stopTimer = null; // backup setTimeout — rAF pauses when the window is hidden
 
 // ---------------- fuzzy matching ("blurry acceptance") ----------------
 // Guesses are graded generously: typos, accents, "feat." clauses,
@@ -365,10 +366,12 @@ function detectStartOffset(track) {
 
 // ---------------- playback ----------------
 
-/** Stop any snippet currently playing and cancel its rAF loop. */
+/** Stop any snippet currently playing; cancels both stop mechanisms. */
 function stopPlayback() {
   if (rafId) cancelAnimationFrame(rafId);
   rafId = null;
+  if (stopTimer) clearTimeout(stopTimer);
+  stopTimer = null;
   audio.pause();
 }
 
@@ -385,18 +388,41 @@ async function playSnippet() {
   const stopAt = offset + state.snippetLen; // cumulative target from the note
 
   const startWhenReady = () => {
-    audio.currentTime = offset;
-    audio.play().catch(() => {});
-    const tick = () => {
-      if (audio.paused) return;
-      if (audio.currentTime >= stopAt || audio.ended) {
+    // Seek first and only start once the seek actually took effect — WebKit
+    // can defer seeks right after load, which would otherwise play from the
+    // top of the file (longer-than-intended snippets).
+    let tries = 0;
+    const go = () => {
+      audio.play().catch(() => {});
+      // Primary stop: a timer sized to the remaining snippet. rAF alone is
+      // not enough — it pauses when the window loses focus while audio keeps
+      // playing, letting snippets run long. The rAF tick below still gives
+      // frame-accurate stops in the foreground; whichever fires first wins.
+      stopTimer = setTimeout(() => {
         audio.pause();
+        stopTimer = null;
+        if (rafId) cancelAnimationFrame(rafId);
         rafId = null;
-        return;
-      }
+      }, Math.max(0, (stopAt - audio.currentTime)) * 1000);
+      const tick = () => {
+        if (audio.paused) return; // stopped by timer or user — done
+        if (audio.currentTime >= stopAt || audio.ended) {
+          audio.pause();
+          if (stopTimer) clearTimeout(stopTimer);
+          stopTimer = null;
+          rafId = null;
+          return;
+        }
+        rafId = requestAnimationFrame(tick);
+      };
       rafId = requestAnimationFrame(tick);
     };
-    rafId = requestAnimationFrame(tick);
+    const trySeek = () => {
+      audio.currentTime = offset;
+      if (Math.abs(audio.currentTime - offset) < 0.05 || ++tries >= 4) go();
+      else setTimeout(trySeek, 30); // seek deferred — retry shortly
+    };
+    trySeek();
   };
 
   if (audio.readyState >= 1) startWhenReady();
