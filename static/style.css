@@ -87,15 +87,16 @@ h1 { font-size: 2rem; margin-bottom: 24px; } /* breathing room above the high-sc
 .radio-row input { accent-color: var(--accent); margin-right: 6px; }
 
 /* ---------- filter overlay ----------
-   Full-screen dimmed + blurred backdrop so the page behind doesn't compete
-   with the two dropdowns; panel is a compact centered card. */
+   Full-screen dimmed backdrop so the page behind doesn't compete with the
+   two dropdowns; panel is a compact centered card.
+   NOTE: no backdrop-filter here on purpose — WebKit renders <select> popup
+   options blank/transparent inside a blurred ancestor (known bug). A near-
+   opaque background gives the same dimmed look without breaking the menu. */
 #filter-overlay {
   position: fixed;
   inset: 0;
   z-index: 60;
-  background: rgba(26, 13, 19, 0.7);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px); /* Safari */
+  background: rgba(24, 11, 17, 0.93);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -152,10 +153,13 @@ select:focus, input[type="text"]:focus { outline: none; border-color: var(--acce
   background-position: right 12px center;
   padding-right: 32px;
 }
-/* option text must be explicitly colored or WebKit renders it transparent */
+/* option text must be explicitly colored or WebKit renders it transparent
+   (-webkit-text-fill-color overrides `color` for form controls in Safari) */
+.filter-panel select,
 .filter-panel option {
   background-color: #1f0e16;
   color: var(--text);
+  -webkit-text-fill-color: var(--text);
 }
 
 .status-line { color: var(--muted); font-size: 0.85rem; margin-top: 14px; min-height: 1.2em; }
