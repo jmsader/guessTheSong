@@ -268,13 +268,14 @@ input[type="text"]:focus { outline: none; border-color: var(--accent); }
   z-index: 50;
 }
 /* The "blurry acceptance" feedback: giant points total (green) or red 0,
-   blurred + glowing, pops in then fades with the overlay after ~1.1s
-   (see app.js). Sized so values like "1.73" still fit on one line. */
+   softly blurred + glowing, pops in then fades with the overlay after ~1.1s
+   (see app.js). Sized so values like "1.73" still fit on one line.
+   Blur kept light (3px) so the number stays readable. */
 #feedback-symbol {
   font-size: 9rem;
   font-weight: 900;
   line-height: 1;
-  filter: blur(7px);
+  filter: blur(3px);
   animation: pop 0.35s ease-out;
 }
 #feedback-symbol.correct { color: var(--green); text-shadow: 0 0 60px rgba(74, 222, 128, 0.8); }
