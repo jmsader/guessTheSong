@@ -57,14 +57,19 @@ h1 { font-size: 2rem; margin-bottom: 6px; }
 .setting-group { text-align: left; margin-bottom: 22px; }
 .group-label { display: block; font-size: 0.85rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 8px; }
 
-/* filter opener — a plain clickable pill (no checkbox); clicking it
-   opens the filter overlay directly */
-.filter-open-btn {
+/* filter opener — looks like a plain text box (no button styling);
+   clicking anywhere in it opens the filter overlay directly */
+.filter-open-box {
   width: 100%;
-  background: #3a1f2d;
+  background: #1f0e16;
   border: 1px solid var(--card-border);
+  color: var(--text);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 0.95rem;
+  cursor: pointer;
 }
-.filter-open-btn:hover { background: #4b2939; border-color: var(--accent); }
+.filter-open-box:hover { border-color: var(--accent); }
 
 .radio-row { display: flex; flex-wrap: wrap; gap: 10px; }
 .radio-row label {
