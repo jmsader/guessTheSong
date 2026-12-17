@@ -257,6 +257,16 @@ input[type="text"]:focus { outline: none; border-color: var(--accent); }
 .guess-field label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 6px; }
 .pts { color: var(--accent); }
 
+/* Prominent master-points readout under Submit Guess — big, centered,
+   accent-colored so the round's stake is always in view while guessing */
+.worth-line {
+  text-align: center;
+  margin-top: 4px;
+  font-size: 1.05rem;
+  color: var(--muted);
+}
+.worth-line strong { font-size: 1.6rem; }
+
 /* ---------- feedback overlay ---------- */
 #feedback-overlay {
   position: fixed;
