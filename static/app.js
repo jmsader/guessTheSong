@@ -58,6 +58,7 @@ const audio = new Audio();
 let rafId = null;     // handle for the rAF loop that stops playback on time
 let stopTimer = null; // backup setTimeout — rAF pauses when the window is hidden
 let playGen = 0;      // generation counter: stale async play chains bail out
+let currentSrcId = null; // track id currently loaded in <audio> (see playSnippet)
 
 // ---------------- fuzzy matching ("blurry acceptance") ----------------
 // Guesses are graded generously: typos, accents, "feat." clauses,
@@ -387,7 +388,14 @@ async function playSnippet() {
   const track = currentTrack();
   stopPlayback();
   const gen = playGen; // this press owns playback until a newer one supersedes it
-  audio.src = "/audio/" + track.id;
+  // Only reload the element when switching tracks. Re-assigning src on every
+  // press interrupts in-flight loads and can leave WebKit's element stuck —
+  // the "plays once at 0.1s then goes silent" bug. Keeping src stable also
+  // lets play() run synchronously inside the click (user activation intact).
+  if (currentSrcId !== track.id) {
+    audio.src = "/audio/" + track.id;
+    currentSrcId = track.id;
+  }
   // first-note offset; decoded + cached on a track's first play (0 if none)
   const offset = await detectStartOffset(track);
   if (gen !== playGen) return; // superseded while awaiting — drop this chain
@@ -401,30 +409,49 @@ async function playSnippet() {
     let tries = 0;
     const go = () => {
       if (gen !== playGen) return; // superseded during seek retries
-      audio.play().catch(() => {});
-      // Primary stop: a timer sized to the remaining snippet. rAF alone is
-      // not enough — it pauses when the window loses focus while audio keeps
-      // playing, letting snippets run long. The rAF tick below still gives
-      // frame-accurate stops in the foreground; whichever fires first wins.
-      stopTimer = setTimeout(() => {
-        if (gen !== playGen) return; // a newer press owns playback now
-        audio.pause();
-        stopTimer = null;
-        if (rafId) cancelAnimationFrame(rafId);
-        rafId = null;
-      }, Math.max(0, (stopAt - audio.currentTime)) * 1000);
-      const tick = () => {
-        if (audio.paused) return; // stopped by timer or user — done
-        if (audio.currentTime >= stopAt || audio.ended) {
+      // Arm the stop mechanisms only once playback has actually started —
+      // arming them before play() resolves could cut a snippet short or,
+      // worse, race with a rejected play().
+      const startStoppers = () => {
+        // Primary stop: a timer sized to the remaining snippet. rAF alone is
+        // not enough — it pauses when the window loses focus while audio keeps
+        // playing, letting snippets run long. The rAF tick below still gives
+        // frame-accurate stops in the foreground; whichever fires first wins.
+        stopTimer = setTimeout(() => {
+          if (gen !== playGen) return; // a newer press owns playback now
           audio.pause();
-          if (stopTimer) clearTimeout(stopTimer);
           stopTimer = null;
+          if (rafId) cancelAnimationFrame(rafId);
           rafId = null;
-          return;
-        }
+        }, Math.max(0, (stopAt - audio.currentTime)) * 1000);
+        const tick = () => {
+          if (audio.paused) return; // stopped by timer or user — done
+          if (audio.currentTime >= stopAt || audio.ended) {
+            audio.pause();
+            if (stopTimer) clearTimeout(stopTimer);
+            stopTimer = null;
+            rafId = null;
+            return;
+          }
+          rafId = requestAnimationFrame(tick);
+        };
         rafId = requestAnimationFrame(tick);
       };
-      rafId = requestAnimationFrame(tick);
+      // play() rejects when a previous press's pause interrupted it (or the
+      // element was mid-load). Retry briefly instead of silently giving up —
+      // that silent give-up was the "nothing plays anymore" half of the bug.
+      let tries2 = 0;
+      const tryPlay = () => {
+        if (gen !== playGen) return;
+        audio.play().then(startStoppers).catch(() => {
+          if (gen !== playGen || ++tries2 >= 5) {
+            console.warn("play() kept failing — giving up on this press");
+            return;
+          }
+          setTimeout(tryPlay, 60); // interrupted load — try again shortly
+        });
+      };
+      tryPlay();
     };
     const trySeek = () => {
       if (gen !== playGen) return; // stale retry loop — drop it
