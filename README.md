@@ -76,9 +76,10 @@ and falls back to `~/Music` if that's missing too.
 
 ### How to play
 
-1. **Home screen** — optionally tick *Filter by genre / artist* to narrow the
-   library, pick a game length (including **∞ endless**), and hit **Start Game**.
-   Your high-score percentage is displayed here.
+1. **Home screen** — your high-score percentage sits under the title, with
+   **📁 Choose music folder…** below it. Optionally click the *Filter Library*
+   box to narrow by genre and/or artist (× discards changes, **Apply** commits),
+   pick a game length (including **∞ endless**), and hit **Start Game**.
 2. **Each round** — press **▶ Play** to hear the snippet from the very first
    note. The default clip is just **0.1 s**; tap the **+** buttons to stack on
    more time (they accumulate: +1 twice = 2.1 s, max 10 s). Press Play again as
@@ -116,6 +117,9 @@ library.json     # optional config (gitignored) — list of music folders
 - **No album cover on the reveal card** — files without embedded art are looked
   up via the iTunes Search API, which needs internet access. Offline, a ♪
   placeholder is shown instead.
+- **"Unexpected token <" or "Server returned an unexpected response"** — the
+  server process is older than the code on disk. Stop it (Ctrl-C) and start a
+  fresh one: `python3 server.py`. Then hard-refresh the page (⌘⇧R).
 - **Port already in use** — run with `--port 9000` (or whatever you like).
 - **High score disappeared** — it's stored per-browser in localStorage; clearing
   site data or switching browsers resets it.
