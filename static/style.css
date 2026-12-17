@@ -120,6 +120,8 @@ h1 { font-size: 2rem; margin-bottom: 6px; }
   cursor: pointer;
 }
 .filter-close:hover { color: var(--text); }
+/* Apply commits; × / backdrop discard — keep them visually distinct */
+.filter-apply { width: 100%; margin-top: 24px; padding: 12px; }
 
 select, input[type="text"] {
   background: #12141c;

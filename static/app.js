@@ -13,6 +13,9 @@ const state = {
   roundPcts: [],      // per-round score as % of points available
   snippetLen: 0.1,    // cumulative seconds to play (default 0.1)
   answered: false,
+  // committed filter settings — the overlay edits drafts and only writes
+  // here when Apply is pressed; × / backdrop-click discards instead.
+  filter: { enabled: false, genre: "", artist: "" },
 };
 
 // Snippet length cap and the point scale it controls:
@@ -192,14 +195,13 @@ function populateArtists() {
 /** Build (and shuffle) the pool of tracks for this game, applying any
  *  genre/artist filters when "Filter by genre / artist" is selected. */
 function buildPool() {
-  // full library by default; the filter overlay optionally narrows it.
+  // full library by default; the applied filter optionally narrows it.
   // Both dropdowns list real library values, so exact matching is safe here.
   let pool = state.library.slice();
-  if ($("filter-toggle").checked) {
-    const genre = $("genre-select").value;
-    const artist = $("artist-select").value;
-    if (genre) pool = pool.filter((t) => t.genre === genre);
-    if (artist) pool = pool.filter((t) => t.artist === artist);
+  const f = state.filter;
+  if (f.enabled) {
+    if (f.genre) pool = pool.filter((t) => t.genre === f.genre);
+    if (f.artist) pool = pool.filter((t) => t.artist === f.artist);
   }
   // shuffle
   for (let i = pool.length - 1; i > 0; i--) {
@@ -411,16 +413,38 @@ function endGame() {
 // Event listeners: filter toggle, snippet +buttons, play/submit/next/start/end,
 // and Enter-to-submit in either guess box.
 
-// Filter overlay: the checkbox opens/closes it; × or clicking the dimmed
-// backdrop closes it (and unchecks the box so state stays in sync).
+// Filter overlay — two closing modes:
+//   • Apply button → commits the dropdown picks to state.filter and closes
+//   • × or backdrop click → discards any un-applied changes and closes,
+//     restoring the checkbox to whatever was actually in effect.
+function openFilter() {
+  // seed the draft selects from the committed settings each time we open.
+  // Order matters: genre first, rebuild artist options for it, then restore
+  // the artist pick (populateArtists() wipes and re-adds its options).
+  $("genre-select").value = state.filter.genre;
+  populateArtists();
+  $("artist-select").value = state.filter.artist;
+  $("filter-overlay").classList.remove("hidden");
+}
+function applyFilter() {
+  state.filter = {
+    enabled: true,
+    genre: $("genre-select").value,
+    artist: $("artist-select").value,
+  };
+  closeFilter();
+}
 function closeFilter() {
-  $("filter-toggle").checked = false;
+  // checkbox reflects committed state, not draft state
+  $("filter-toggle").checked = state.filter.enabled;
   $("filter-overlay").classList.add("hidden");
 }
-$("filter-toggle").addEventListener("change", () => {
-  $("filter-overlay").classList.toggle("hidden", !$("filter-toggle").checked);
+$("filter-toggle").addEventListener("click", () => {
+  // the box is just an opener; closing happens via Apply or ×/backdrop
+  openFilter();
 });
-$("filter-close").addEventListener("click", closeFilter);
+$("filter-apply").addEventListener("click", applyFilter);
+$("filter-close").addEventListener("click", closeFilter); // discard mode
 $("filter-overlay").addEventListener("click", (e) => {
   if (e.target === $("filter-overlay")) closeFilter(); // click outside panel
 });
