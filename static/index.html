@@ -1,4 +1,6 @@
 <!DOCTYPE html>
+<!-- Guess That Song — single-page UI. Three screens (.screen sections),
+     only one has .active at a time; app.js swaps them. -->
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -18,6 +20,7 @@
       🏆 High score: <span id="highscore-value">0</span>
     </div>
 
+    <!-- Source: whole library, or narrow it with genre/artist filters -->
     <div class="setting-group">
       <label class="group-label">Music source</label>
       <div class="radio-row">
@@ -33,6 +36,7 @@
       </div>
     </div>
 
+    <!-- Number of rounds; "all" uses every track in the pool -->
     <div class="setting-group">
       <label class="group-label">Game length</label>
       <div class="radio-row" id="length-row">
@@ -55,6 +59,8 @@
     <span id="score-label">Score: 0</span>
   </header>
 
+  <!-- Snippet player: Play restarts from 0:00; +buttons stack onto the
+       cumulative snippet length (e.g. two +1 taps → first 2.1s). -->
   <div class="player-card">
     <p class="snippet-length">Playing first <strong id="snippet-len-display">0.10s</strong></p>
     <button id="play-btn" class="btn btn-play">▶ Play</button>
@@ -66,6 +72,7 @@
     </div>
   </div>
 
+  <!-- Two independent guess boxes, worth 1 point each (fuzzy graded) -->
   <div class="guess-card">
     <div class="guess-field">
       <label>Song title <span class="pts">(1 pt)</span></label>
@@ -94,6 +101,7 @@
 </section>
 
 <!-- ============ RESULTS SCREEN ============ -->
+<!-- Final score + high-score celebration; "Play Again" returns home. -->
 <section id="screen-results" class="screen">
   <div class="home-card">
     <h1>Game Over!</h1>

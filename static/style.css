@@ -1,4 +1,9 @@
+/* Guess That Song — dark theme styling.
+   Sections: theme vars → layout/screens → home card → buttons →
+   game screen → blurred feedback overlay → reveal card → results. */
+
 :root {
+  /* Theme palette — tweak here to re-skin the whole app */
   --bg: #0f1117;
   --card: #1a1d27;
   --card-border: #2a2e3d;
@@ -19,6 +24,7 @@ body {
   min-height: 100vh;
 }
 
+/* Only one .screen is visible at a time (app.js toggles .active) */
 .screen { display: none; min-height: 100vh; padding: 24px; }
 .screen.active { display: flex; flex-direction: column; align-items: center; justify-content: center; }
 
@@ -144,6 +150,8 @@ select:focus, input[type="text"]:focus { outline: none; border-color: var(--acce
   background: rgba(15, 17, 23, 0.55);
   z-index: 50;
 }
+/* The "blurry acceptance" feedback: giant ✓/✗, blurred + glowing,
+   pops in then fades with the overlay after ~1.1s (see app.js). */
 #feedback-symbol {
   font-size: 16rem;
   font-weight: 900;
@@ -159,7 +167,7 @@ select:focus, input[type="text"]:focus { outline: none; border-color: var(--acce
   to   { transform: scale(1);   opacity: 1; }
 }
 
-/* ---------- reveal card ---------- */
+/* ---------- reveal card (album art + answer) ---------- */
 .reveal-card img {
   width: 180px;
   height: 180px;

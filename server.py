@@ -23,14 +23,20 @@ import urllib.request
 from pathlib import Path
 
 PORT_DEFAULT = 8765
+# File extensions the scanner picks up; everything else is ignored.
 AUDIO_EXTS = {".mp3", ".m4a", ".aac", ".flac", ".wav", ".aiff", ".aif"}
 PROJECT_DIR = Path(__file__).resolve().parent
-STATIC_DIR = PROJECT_DIR / "static"
-COVER_CACHE_DIR = PROJECT_DIR / ".cover_cache"
+STATIC_DIR = PROJECT_DIR / "static"       # index.html, app.js, style.css
+COVER_CACHE_DIR = PROJECT_DIR / ".cover_cache"  # downloaded/embedded art cache
 
 # ---------------------------------------------------------------- config ----
 
 def load_music_dirs(argv):
+    """Resolve music folders and port from CLI args.
+
+    Priority: positional args > library.json ("music_dirs") > ~/Music.
+    Returns (list_of_absolute_dirs, port).
+    """
     port = PORT_DEFAULT
     dirs = []
     skip_next = False
@@ -42,18 +48,18 @@ def load_music_dirs(argv):
             try:
                 port = int(argv[i + 1])
             except ValueError:
-                pass
-            skip_next = True
+                pass  # non-numeric port: keep the default
+            skip_next = True  # don't treat the port number as a directory
             continue
         if not a.startswith("--"):
             dirs.append(a)
-    if not dirs:
+    if not dirs:  # fall back to the on-disk config file
         cfg = PROJECT_DIR / "library.json"
         if cfg.exists():
             try:
                 dirs = json.loads(cfg.read_text()).get("music_dirs", [])
             except Exception:
-                dirs = []
+                dirs = []  # malformed config: treat as empty
     if not dirs:
         dirs = [str(Path.home() / "Music")]
     return [os.path.expanduser(d) for d in dirs], port
@@ -63,6 +69,10 @@ MUSIC_DIRS, PORT = load_music_dirs(sys.argv[1:])
 # ------------------------------------------------------------ tag parsing ---
 
 def _decode_text(enc_byte, data):
+    """Decode an ID3 text frame body using its encoding byte.
+
+    0 = Latin-1, 1 = UTF-16 (with BOM), 2 = UTF-16 BE, 3 = UTF-8.
+    """
     try:
         if enc_byte == 0:
             return data.decode("latin-1").strip("\x00").strip()
@@ -74,21 +84,27 @@ def _decode_text(enc_byte, data):
 
 
 def parse_mp3(path):
-    """Minimal ID3v2 + ID3v1 parser. Returns dict of tags."""
+    """Minimal ID3v2 (2.2/2.3/2.4) + ID3v1 parser.
+
+    Extracts title/artist/album/genre text frames and embedded APIC/PIC
+    cover art (returned under the private "_cover" key as raw bytes).
+    Never raises: any parse failure just yields fewer tags.
+    """
     meta = {}
     try:
         with open(path, "rb") as f:
             head = f.read(10)
             if head[:3] == b"ID3":
                 major = head[3]
+                # synchsafe integer: each byte contributes only 7 bits
                 size = (head[6] & 0x7F) << 21 | (head[7] & 0x7F) << 14 \
                     | (head[8] & 0x7F) << 7 | (head[9] & 0x7F)
-                tag = f.read(min(size, 20 * 1024 * 1024))
+                tag = f.read(min(size, 20 * 1024 * 1024))  # cap at 20 MB
             else:
                 tag = b""
 
             pos = 0
-            if major == 2:
+            if major == 2:  # ID3v2.2: 3-char frame IDs, 3-byte sizes
                 ids = {b"TT2": "title", b"TP1": "artist", b"TAL": "album", b"TCO": "genre"}
                 while pos + 6 <= len(tag):
                     fid = tag[pos:pos + 3]
@@ -97,14 +113,14 @@ def parse_mp3(path):
                     if fid in ids and body:
                         meta[ids[fid]] = _decode_text(body[0], body[1:])
                     pos += 6 + fsz
-            elif major in (3, 4):
+            elif major in (3, 4):  # ID3v2.3/2.4: 4-char frame IDs, 10-byte headers
                 ids = {b"TIT2": "title", b"TPE1": "artist", b"TALB": "album",
                        b"TCON": "genre"}
                 while pos + 10 <= len(tag):
                     fid = tag[pos:pos + 4]
                     if not re.fullmatch(rb"[A-Z0-9]{4}", fid or b""):
-                        break
-                    if major == 4:
+                        break  # padding or corrupt frame — stop
+                    if major == 4:  # v2.4 uses synchsafe sizes, v2.3 plain big-endian
                         fsz = (tag[pos + 4] & 0x7F) << 21 | (tag[pos + 5] & 0x7F) << 14 \
                             | (tag[pos + 6] & 0x7F) << 7 | (tag[pos + 7] & 0x7F)
                     else:
@@ -113,10 +129,9 @@ def parse_mp3(path):
                     if fid in ids and body:
                         meta[ids[fid]] = _decode_text(body[0], body[1:])
                     elif fid == b"APIC" and body:
+                        # APIC layout: [encoding][MIME text \0][description text \0][image bytes]
+                        # Text terminators are 1 byte (enc 0/3) or 2 bytes (enc 1/2).
                         enc = body[0]
-                        nul = 1 if enc in (1, 2) else 0
-                        mime_end = body.find(b"\x00", 1 + (len("image/jpeg".encode("utf-16")) if enc in (1, 2) else 0))
-                        # simpler: find mime terminator per encoding
                         if enc in (1, 2):
                             i = 1
                             while i + 1 < len(body) and body[i:i + 2] != b"\x00\x00":
@@ -125,8 +140,8 @@ def parse_mp3(path):
                         else:
                             mime_end = body.find(b"\x00", 1)
                         if mime_end > 0:
-                            rest = body[mime_end + 1:]
-                            # skip description
+                            rest = body[mime_end + 1:]  # everything after the MIME string
+                            # skip the description text to reach the image bytes
                             if enc in (1, 2):
                                 j = 0
                                 while j + 1 < len(rest) and rest[j:j + 2] != b"\x00\x00":
@@ -135,11 +150,12 @@ def parse_mp3(path):
                             else:
                                 j = rest.find(b"\x00")
                                 img = rest[j + 1:] if j >= 0 else b""
-                            if len(img) > 100:
+                            if len(img) > 100:  # ignore tiny/blank images
                                 meta["_cover"] = img
                     pos += 10 + fsz
 
-            # ID3v1 fallback (last 128 bytes)
+            # ID3v1 fallback: fixed-layout 128-byte tag at end of file,
+            # only used for fields the v2 tag didn't provide.
             f.seek(-128, os.SEEK_END)
             tail = f.read()
             if tail[:3] == b"TAG":
@@ -152,13 +168,18 @@ def parse_mp3(path):
 
 
 def _walk_atoms(data, offset, end, depth=0):
-    """Yield (atom_type, payload_start, payload_end) for atoms in data[offset:end]."""
+    """Iterate MP4 atoms in data[offset:end].
+
+    Yields (atom_type, payload_start, payload_end). Handles the three size
+    encodings: normal 32-bit, 64-bit extended (size==1), and
+    to-end-of-file (size==0). Bails out on malformed lengths.
+    """
     pos = offset
     while pos + 8 <= end and depth < 12:
         sz = int.from_bytes(data[pos:pos + 4], "big")
         atype = data[pos + 4:pos + 8]
         hdr = 8
-        if sz == 1:
+        if sz == 1:  # 64-bit largesize follows the header
             if pos + 16 > end:
                 break
             sz = int.from_bytes(data[pos + 8:pos + 16], "big")
@@ -172,13 +193,19 @@ def _walk_atoms(data, offset, end, depth=0):
 
 
 def parse_m4a(path):
-    """Parse MP4/M4A ilst metadata (title/artist/album/genre/covr)."""
+    """Parse MP4/M4A metadata from the moov → udta → meta → ilst chain.
+
+    Reads ©nam/©ART/©alb/©gen text atoms and covr image data. Loads the whole
+    file into memory (fine for typical track sizes) since moov may sit at
+    either end of the file.
+    """
     meta = {}
     try:
         with open(path, "rb") as f:
-            data = f.read()  # moov is usually near the start or end; fine for typical sizes
+            data = f.read()
 
             def parse_ilst(s, e):
+                """Extract tags from an ilst atom's child entries."""
                 out = {}
                 names = {b"\xa9nam": "title", b"\xa9ART": "artist", b"\xa9alb": "album",
                          b"\xa9gen": "genre"}
@@ -192,7 +219,8 @@ def parse_m4a(path):
                         continue
                     for t5, ds, de in _walk_atoms(data, as_, ae):
                         if t5 == b"data" and de - ds > 4:
-                            payload = data[ds + 4:de]  # skip 1 reserved byte + 3 flag bytes
+                            # data payload = [1 reserved byte][3 flag bytes][value]
+                            payload = data[ds + 4:de]
                             if key == "_cover":
                                 if len(payload) > 100:
                                     out["_cover"] = payload
@@ -203,6 +231,7 @@ def parse_m4a(path):
                 return out
 
             meta = {}
+            # Depth-first search from the top level down to any ilst atom.
             for atype, s, e in _walk_atoms(data, 0, len(data)):
                 if atype != b"moov":
                     continue
@@ -223,6 +252,11 @@ def parse_m4a(path):
 
 
 def parse_flac(path):
+    """Parse FLAC metadata blocks: VORBIS_COMMENT (tags) and PICTURE (cover).
+
+    FLAC stores metadata as a chain of length-prefixed blocks after the
+    'fLaC' magic; we only care about block types 4 and 6.
+    """
     meta = {}
     try:
         with open(path, "rb") as f:
@@ -236,7 +270,7 @@ def parse_flac(path):
                 btype = hdr[0] & 0x7F
                 blen = int.from_bytes(hdr[1:4], "big")
                 body = f.read(blen)
-                if btype == 4:  # VORBIS_COMMENT
+                if btype == 4:  # VORBIS_COMMENT: vendor string + KEY=VALUE pairs
                     pos = 0
                     vlen = int.from_bytes(body[pos:pos + 4], "little"); pos += 4 + vlen
                     n = int.from_bytes(body[pos:pos + 4], "little"); pos += 4
@@ -250,8 +284,8 @@ def parse_flac(path):
                             elif k == "ARTIST": meta["artist"] = v
                             elif k == "ALBUM": meta["album"] = v
                             elif k == "GENRE": meta["genre"] = v
-                elif btype == 6 and body:  # PICTURE
-                    pos = 4 + int.from_bytes(body[0:4], "big")  # type + mime len
+                elif btype == 6 and body:  # PICTURE block with embedded image
+                    pos = 4 + int.from_bytes(body[0:4], "big")  # picture type + mime length
                     pos += int.from_bytes(body[pos:pos + 4], "big")  # description len
                     pos += 4 * 4 + 4  # w,h,depth,colors
                     dlen = int.from_bytes(body[pos:pos + 4], "little"); pos += 4
@@ -265,6 +299,11 @@ def parse_flac(path):
 
 
 def filename_fallback(path):
+    """Guess artist/title from the filename when tags are missing.
+
+    'Artist - Title.mp3' splits into artist + title; anything else becomes
+    just a title (the whole cleaned-up stem).
+    """
     stem = Path(path).stem.replace("_", " ").strip()
     m = re.match(r"^(.+?)\s*[-–]\s*(.+)$", stem)
     if m:
@@ -273,6 +312,7 @@ def filename_fallback(path):
 
 
 def parse_tags(path):
+    """Dispatch to the right format parser, then fill gaps from the filename."""
     ext = Path(path).suffix.lower()
     meta = {}
     try:
@@ -293,19 +333,28 @@ def parse_tags(path):
 # ------------------------------------------------------------- library ------
 
 class Library:
+    """Scans music dirs for audio files and caches their parsed metadata.
+
+    Track IDs are short MD5 hashes of the absolute path, so they're stable
+    across rescans as long as the file doesn't move. Tag parsing is cached
+    per (mtime, size) so repeated scans of an unchanged library are cheap.
+    """
+
     def __init__(self, dirs):
         self.dirs = [d for d in dirs if os.path.isdir(d)]
         self.tracks = {}          # id -> track dict
         self.id_to_path = {}      # id -> absolute path
-        self._cache = {}          # path -> (mtime, size, meta)
+        self._cache = {}          # path -> ((mtime, size), meta)
         self.lock = threading.Lock()
 
     def scan_full(self):
+        """Walk all music dirs and return the full track list (JSON-ready)."""
         import hashlib
         tracks = {}
         paths = {}
         for d in self.dirs:
             for root, _dirs, files in os.walk(d):
+                # skip hidden directories entirely (e.g. .cover_cache)
                 if any(part.startswith(".") for part in Path(root).parts):
                     continue
                 for name in files:
@@ -342,7 +391,12 @@ class Library:
         return list(tracks.values())
 
     def get_cover(self, tid):
-        """Return (bytes, content_type) for cover art, or None."""
+        """Return (bytes, content_type) for a track's cover art, or None.
+
+        Resolution order: disk cache → embedded art in the audio file →
+        iTunes Search API lookup. Successful results are written to the
+        disk cache so repeat views need no parsing or network access.
+        """
         COVER_CACHE_DIR.mkdir(exist_ok=True)
         cached_file = COVER_CACHE_DIR / f"{tid}.img"
         if cached_file.exists():
@@ -367,7 +421,7 @@ class Library:
             cached_file.write_bytes(data)
             return data, _sniff_image_type(data)
 
-        # Fallback: iTunes Search API
+        # No embedded art — try the public iTunes Search API (needs internet).
         track = self.tracks.get(tid)
         if not track:
             return None
@@ -380,6 +434,7 @@ class Library:
                 results = json.loads(r.read()).get("results", [])
         except Exception:
             return None
+        # Pick the search result that best matches our artist + title.
         import difflib
         best, best_score = None, 0.0
         want_t = track["title"].lower()
@@ -391,8 +446,8 @@ class Library:
             if score > best_score:
                 best, best_score = res, score
         if not best or best_score < 0.5 or not best.get("artworkUrl100"):
-            return None
-        art_url = re.sub(r"\d+x\d+bb", "400x400bb", best["artworkUrl100"])
+            return None  # nothing close enough — show the placeholder instead
+        art_url = re.sub(r"\d+x\d+bb", "400x400bb", best["artworkUrl100"])  # upscale
         try:
             req = urllib.request.Request(art_url, headers={"User-Agent": "Mozilla/5.0"})
             with urllib.request.urlopen(req, timeout=8) as r:
@@ -404,6 +459,7 @@ class Library:
 
 
 def _sniff_image_type(data):
+    """Detect image MIME type from magic bytes (covers are JPEG/PNG/WEBP/TIFF)."""
     if data[:3] == b"\xff\xd8\xff":
         return "image/jpeg"
     if data[:8] == b"\x89PNG\r\n\x1a\n":
@@ -419,6 +475,13 @@ LIBRARY = Library(MUSIC_DIRS)
 # --------------------------------------------------------------- server -----
 
 class Handler(http.server.SimpleHTTPRequestHandler):
+    """Routes:
+        /api/library   → JSON track list (rescans with per-file cache)
+        /audio/<id>    → audio file, HTTP Range supported for <audio> seeking
+        /cover/<id>    → cover art bytes (embedded or iTunes fallback)
+        everything else→ static files from static/ (path-traversal guarded)
+    """
+
     def log_message(self, fmt, *args):  # quieter logs
         pass
 
@@ -431,6 +494,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.wfile.write(body)
 
     def _send_file(self, path, content_type=None):
+        """Send a file, honoring Range requests (browsers use these to seek)."""
         size = os.path.getsize(path)
         range_hdr = self.headers.get("Range")
         start, end = 0, size - 1
@@ -457,6 +521,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
         self.end_headers()
         if self.command != "HEAD":
+            # stream in chunks so large files don't load fully into memory
             with open(path, "rb") as f:
                 f.seek(start)
                 remaining = length
@@ -505,7 +570,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self.wfile.write(data)
             return
 
-        # static files
+        # static files — resolve() + prefix check blocks ../ path traversal
         if route == "/":
             route = "/index.html"
         fs_path = (STATIC_DIR / route.lstrip("/")).resolve()
@@ -519,6 +584,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
 
 def _mime(path):
+    """Minimal extension → Content-Type map for the file types we serve."""
     ext = Path(path).suffix.lower()
     return {
         ".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".aac": "audio/aac",
@@ -530,11 +596,13 @@ def _mime(path):
 
 
 class Server(http.server.ThreadingHTTPServer):
+    """Threaded so audio streaming doesn't block API/UI requests."""
     daemon_threads = True
     allow_reuse_address = True
 
 
 def main():
+    """Scan once at startup (warms the tag cache), then serve until Ctrl-C."""
     print(f"🎵 Guess That Song server")
     print(f"   Music dirs: {', '.join(MUSIC_DIRS) or '(none found)'}")
     tracks = LIBRARY.scan_full()

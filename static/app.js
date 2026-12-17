@@ -1,7 +1,10 @@
 // ================= Guess That Song — game logic =================
+// Single-page app: home screen → rounds of snippet guessing → results.
+// Talks to the Python server for /api/library, /audio/<id>, /cover/<id>.
 
-const $ = (id) => document.getElementById(id);
+const $ = (id) => document.getElementById(id); // shorthand getElementById
 
+// All mutable game state lives here so it's easy to reset between games.
 const state = {
   library: [],        // all tracks from server
   pool: [],           // selected tracks for this game
@@ -12,11 +15,16 @@ const state = {
   answered: false,
 };
 
+// One shared <audio> element; snippets are cut off via requestAnimationFrame.
 const audio = new Audio();
-let rafId = null;
+let rafId = null; // handle for the rAF loop that stops playback on time
 
 // ---------------- fuzzy matching ("blurry acceptance") ----------------
+// Guesses are graded generously: typos, accents, "feat." clauses,
+// parentheticals like (Remastered), and leading articles are all ignored.
 
+/** Normalize a string for comparison: lowercase, strip accents/punctuation,
+ *  drop (…)/[…] decorations, trailing features, and leading articles. */
 function norm(s) {
   return String(s || "")
     .toLowerCase()
@@ -29,6 +37,7 @@ function norm(s) {
     .trim();
 }
 
+/** Classic Levenshtein edit distance (two-row DP to keep memory small). */
 function levenshtein(a, b) {
   if (a === b) return 0;
   const m = a.length, n = b.length;
@@ -48,13 +57,16 @@ function levenshtein(a, b) {
   return prev[n];
 }
 
+/** Similarity ratio in [0,1]: 1 − (edit distance ÷ longest string). */
 function similarity(a, b) {
   const maxLen = Math.max(a.length, b.length);
-  if (!maxLen) return 1;
+  if (!maxLen) return 1; // both empty → treat as identical
   return 1 - levenshtein(a, b) / maxLen;
 }
 
-// Generous: exact match, high similarity, or containment of a decent-length string.
+/** "Blurry acceptance": returns true if the guess should count as correct.
+ *  Accepts exact matches, ≥threshold similarity, substring containment in
+ *  either direction (≥4 chars), or all significant input tokens present. */
 function fuzzyMatch(input, target, threshold = 0.62) {
   const i = norm(input), t = norm(target);
   if (!i || !t) return false;
@@ -71,21 +83,26 @@ function fuzzyMatch(input, target, threshold = 0.62) {
 
 // ---------------- screens ----------------
 
+/** Swap the visible screen: "home", "game", or "results". */
 function showScreen(name) {
   document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
   $("screen-" + name).classList.add("active");
 }
 
-// ---------------- high score (persisted server-side via localStorage + file fallback) ----------------
+// ---------------- high score ----------------
+// Persisted in the browser's localStorage so it survives restarts.
 
 const HS_KEY = "gts_highscore";
 
+/** Read stored high score (0 if none yet). */
 function getHighScore() {
   return parseInt(localStorage.getItem(HS_KEY) || "0", 10);
 }
+/** Store a new high score. */
 function setHighScore(v) {
   localStorage.setItem(HS_KEY, String(v));
 }
+/** Show the 🏆 banner on the home screen if a high score exists. */
 function refreshHighScoreBanner() {
   const hs = getHighScore();
   if (hs > 0) {
@@ -96,6 +113,7 @@ function refreshHighScoreBanner() {
 
 // ---------------- library loading ----------------
 
+/** Fetch the track list from the server and enable/disable Start accordingly. */
 async function loadLibrary() {
   try {
     const res = await fetch("/api/library");
@@ -116,6 +134,7 @@ async function loadLibrary() {
   }
 }
 
+/** Rebuild the genre dropdown from whatever genres exist in the library. */
 function populateGenres() {
   const sel = $("genre-select");
   sel.innerHTML = '<option value="">All genres</option>';
@@ -130,12 +149,15 @@ function populateGenres() {
 
 // ---------------- game setup ----------------
 
+/** Build (and shuffle) the pool of tracks for this game, applying any
+ *  genre/artist filters when "Filter by genre / artist" is selected. */
 function buildPool() {
   let pool = state.library.slice();
   if (document.querySelector('input[name="source"]:checked').value === "filter") {
     const genre = $("genre-select").value;
     const artist = norm($("artist-input").value);
-    if (genre) pool = pool.filter((t) => t.genre === genre);
+    if (genre) pool = pool.filter((t) => t.genre === genre); // exact genre match
+    // fuzzy artist filter with a looser threshold — setup shouldn't be strict
     if (artist) pool = pool.filter((t) => fuzzyMatch($("artist-input").value, t.artist, 0.5));
   }
   // shuffle
@@ -146,6 +168,7 @@ function buildPool() {
   return pool;
 }
 
+/** Kick off a new game: pick length, reset score, show the first round. */
 function startGame() {
   const pool = buildPool();
   if (!pool.length) {
@@ -167,6 +190,8 @@ function currentTrack() {
   return state.pool[state.roundIdx];
 }
 
+/** Reset all per-round UI: snippet length back to the 0.1s default,
+ *  clear guess boxes, re-enable buttons, hide feedback/reveal cards. */
 function loadRound() {
   state.answered = false;
   state.snippetLen = 0.1;
@@ -191,17 +216,21 @@ function updateSnippetDisplay() {
 
 // ---------------- playback ----------------
 
+/** Stop any snippet currently playing and cancel its rAF loop. */
 function stopPlayback() {
   if (rafId) cancelAnimationFrame(rafId);
   rafId = null;
   audio.pause();
 }
 
+/** Play the first `snippetLen` seconds of the current track from 0:00.
+ *  Can be pressed any number of times — each press restarts the snippet
+ *  at whatever cumulative length the +buttons currently show. */
 function playSnippet() {
   const track = currentTrack();
   stopPlayback();
   audio.src = "/audio/" + track.id;
-  const stopAt = state.snippetLen;
+  const stopAt = state.snippetLen; // cumulative target, e.g. 2.1 after two +1 taps
 
   const startWhenReady = () => {
     audio.currentTime = 0;
@@ -224,8 +253,10 @@ function playSnippet() {
 
 // ---------------- guessing & scoring ----------------
 
+/** Grade the guess: song title worth 1 pt, artist worth 1 pt (fuzzy).
+ *  Shows the blurred ✓/✗ overlay, then reveals the answer card. */
 function submitGuess() {
-  if (state.answered) return;
+  if (state.answered) return; // ignore double-submits
   state.answered = true;
   stopPlayback();
 
@@ -253,6 +284,8 @@ function submitGuess() {
   }, 1100);
 }
 
+/** Show the answer card: album cover (or ♪ placeholder), title/artist,
+ *  and a per-field breakdown of points earned this round. */
 function showReveal(track, songOk, artistOk, pts) {
   const cover = $("reveal-cover");
   const ph = $("reveal-placeholder");
@@ -285,6 +318,7 @@ function showReveal(track, songOk, artistOk, pts) {
   $("reveal-card").classList.remove("hidden");
 }
 
+/** Advance to the next round, or end the game if that was the last one. */
 function nextRound() {
   state.roundIdx++;
   if (state.roundIdx >= state.totalRounds) {
@@ -294,6 +328,7 @@ function nextRound() {
   }
 }
 
+/** Show final score; save a new high score (and celebrate) if beaten. */
 function endGame() {
   const hs = getHighScore();
   $("final-score-value").textContent = state.score;
@@ -308,6 +343,8 @@ function endGame() {
 }
 
 // ---------------- wiring ----------------
+// Event listeners: source toggle, snippet +buttons, play/submit/next/start,
+// and Enter-to-submit in either guess box.
 
 document.querySelectorAll('input[name="source"]').forEach((r) =>
   r.addEventListener("change", () => {
@@ -318,7 +355,7 @@ document.querySelectorAll('input[name="source"]').forEach((r) =>
 
 document.querySelectorAll(".btn-inc").forEach((b) =>
   b.addEventListener("click", () => {
-    state.snippetLen += parseFloat(b.dataset.inc);
+    state.snippetLen += parseFloat(b.dataset.inc); // cumulative: taps stack
     // avoid float drift (0.1+0.25 etc.)
     state.snippetLen = Math.round(state.snippetLen * 100) / 100;
     updateSnippetDisplay();
