@@ -25,13 +25,13 @@
       <div id="filter-open" class="filter-open-box">Filter by genre / artist</div>
     </div>
 
-    <!-- Link a music folder without restarting the server (see app.js) -->
+    <!-- Native folder picker: audio files are copied into the game's managed
+         library (~/Music/GuessTheSong) and scanned immediately (see app.js) -->
     <div class="setting-group">
-      <label class="group-label" for="music-dir-input">Music folder</label>
-      <div class="dir-link-row">
-        <input type="text" id="music-dir-input" placeholder="e.g. ~/Music/Music/Media.localized/Music">
-        <button id="link-dir-btn" class="btn btn-small">Link</button>
-      </div>
+      <label class="group-label">Music folder</label>
+      <button id="pick-dir-btn" class="btn dir-pick-btn">📁 Choose music folder…</button>
+      <!-- hidden: webkitdirectory makes the browser open a folder dialog -->
+      <input type="file" id="music-dir-file" webkitdirectory directory multiple class="hidden">
     </div>
 
     <!-- Number of rounds; "all" uses every track in the pool -->

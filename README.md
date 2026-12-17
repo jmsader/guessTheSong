@@ -44,10 +44,12 @@ The server plays audio files **on disk**. Give it one or more folders:
 python3 server.py ~/Music "~/External Drive/FLACs"
 ```
 
-**Or link a folder from the game itself:** the home screen has a *Music
-folder* box — type (or paste) a path like `~/Music/Music/Media.localized/Music`
-and hit **Link**. The server scans it immediately, no restart needed, and
-remembers your choice in `library.json` for next time.
+**Or pick a folder from the game itself:** click **📁 Choose music folder…**
+on the home screen and select any folder in the native dialog. Its audio files
+are copied into the game's library (`~/Music/GuessTheSong/`) and scanned
+immediately — no restart needed, and the choice is remembered via
+`library.json`. (Browsers don't expose absolute paths for security reasons,
+so files are uploaded rather than referenced in place.)
 
 If you don't pass a folder on the command line, the server looks for
 `library.json` next to `server.py`:

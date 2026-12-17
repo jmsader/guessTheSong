@@ -142,7 +142,7 @@ async function loadLibrary() {
     populateGenres();
     if (state.library.length === 0) {
       $("library-status").textContent =
-        "⚠️ No audio files found. Link a music folder above, or start the server with one: python3 server.py /path/to/music";
+        "⚠️ No audio files found. Choose a music folder above to add some.";
       $("start-btn").disabled = true;
     } else {
       $("library-status").textContent = `${state.library.length} tracks ready`;
@@ -473,31 +473,40 @@ $("again-btn").addEventListener("click", () => showScreen("home"));
   })
 );
 
-// ---------------- music folder linking ----------------
+// ---------------- music folder picker ----------------
 
-/** Tell the server to scan a new folder (saved to library.json for next time)
- *  and reload the track list. Triggered by the Link button or Enter. */
-async function linkMusicDir() {
-  const path = $("music-dir-input").value.trim();
-  if (!path) return;
-  $("library-status").textContent = "Linking folder…";
-  try {
-    const res = await fetch("/api/library/dirs", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ path }),
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || "link failed");
-    $("music-dir-input").value = ""; // clear on success
-    await loadLibrary();             // refresh tracks + genre dropdowns
-  } catch (e) {
-    $("library-status").textContent = `⚠️ ${e.message}`;
+// Extensions the server accepts; anything else in the picked folder is skipped.
+const AUDIO_EXTS = new Set(["mp3", "m4a", "aac", "flac", "wav", "aiff", "aif"]);
+
+/** Native folder dialog → upload each audio file to the server, which copies
+ *  them into its managed library (~/Music/GuessTheSong) and rescans. The
+ *  browser hides absolute paths for security, so we send file bytes instead. */
+$("pick-dir-btn").addEventListener("click", () => $("music-dir-file").click());
+$("music-dir-file").addEventListener("change", async (e) => {
+  const files = [...e.target.files].filter((f) => {
+    const ext = f.name.split(".").pop().toLowerCase();
+    return AUDIO_EXTS.has(ext);
+  });
+  e.target.value = ""; // reset so re-picking the same folder fires change again
+  if (!files.length) {
+    $("library-status").textContent = "⚠️ No audio files in that folder.";
+    return;
   }
-}
-$("link-dir-btn").addEventListener("click", linkMusicDir);
-$("music-dir-input").addEventListener("keydown", (e) => {
-  if (e.key === "Enter") linkMusicDir();
+  try {
+    for (let i = 0; i < files.length; i++) {
+      $("library-status").textContent = `Adding songs… ${i + 1}/${files.length}`;
+      // webkitRelativePath keeps subfolder structure; server sanitizes it
+      const rel = files[i].webkitRelativePath || files[i].name;
+      const res = await fetch("/api/library/upload?name=" + encodeURIComponent(rel), {
+        method: "POST",
+        body: files[i], // raw bytes as the request body
+      });
+      if (!res.ok) throw new Error((await res.json()).error || "upload failed");
+    }
+    await loadLibrary(); // refresh tracks + genre dropdowns
+  } catch (err) {
+    $("library-status").textContent = `⚠️ ${err.message}`;
+  }
 });
 
 // init
