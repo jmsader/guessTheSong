@@ -15,6 +15,11 @@
   --burgundy: #800020;    /* secondary accent, used for surfaces below */
   --green: #4ade80;
   --red: #f87171;
+
+  /* Tell the browser this is a dark UI so native controls (select popups,
+     scrollbars, form widgets) render with dark backgrounds + light text.
+     This is what keeps WebKit's <select> option lists readable. */
+  color-scheme: dark;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -138,27 +143,21 @@ select, input[type="text"] {
 }
 select:focus, input[type="text"]:focus { outline: none; border-color: var(--accent); }
 
-/* clean dropdown look inside the filter panel.
-   NOTE: explicit background-color + color on both the select and its options
-   are required — with `appearance:none` (and a backdrop-filtered ancestor),
-   WebKit/Safari can otherwise render option text transparent. */
+/* Filter dropdowns use NATIVE rendering on purpose.
+   WebKit has a long-standing bug where `appearance:none` selects (and any
+   custom-styled option lists) render their popup options blank/transparent —
+   the space is there but you can't see the text. So we keep the default
+   appearance + native arrow, and rely on `color-scheme: dark` (see :root)
+   to make the OS-drawn popup dark with light text instead.
+   Only the closed box gets theme colors here. */
 .filter-panel select {
-  appearance: none;
-  -webkit-appearance: none;
   background-color: #1f0e16;
   color: var(--text);
-  /* custom dropdown arrow (native one is hidden by appearance:none) */
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23c09aa8'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 12px center;
-  padding-right: 32px;
 }
-/* option text must be explicitly colored or WebKit renders it transparent
-   (-webkit-text-fill-color overrides `color` for form controls in Safari) */
+/* Belt-and-braces for Safari: -webkit-text-fill-color overrides `color`
+   on form controls, so set it explicitly too (harmless elsewhere). */
 .filter-panel select,
 .filter-panel option {
-  background-color: #1f0e16;
-  color: var(--text);
   -webkit-text-fill-color: var(--text);
 }
 
