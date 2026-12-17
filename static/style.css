@@ -83,7 +83,44 @@ h1 { font-size: 2rem; margin-bottom: 6px; }
 .radio-row label:hover { border-color: var(--accent); }
 .radio-row input { accent-color: var(--accent); margin-right: 6px; }
 
-.filter-row { display: flex; gap: 10px; }
+/* ---------- filter overlay ----------
+   Full-screen dimmed + blurred backdrop so the page behind doesn't compete
+   with the two dropdowns; panel is a compact centered card. */
+#filter-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(15, 17, 23, 0.7);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px); /* Safari */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.filter-panel {
+  position: relative;
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: 16px;
+  padding: 32px 28px 28px;
+  width: min(380px, 90vw);
+  box-shadow: 0 16px 50px rgba(0, 0, 0, 0.5);
+}
+.filter-panel h2 { font-size: 1.15rem; margin-bottom: 18px; text-align: center; }
+.filter-panel .group-label { margin-top: 14px; }
+.filter-close {
+  position: absolute;
+  top: 10px;
+  right: 14px;
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.filter-close:hover { color: var(--text); }
+
 select, input[type="text"] {
   background: #12141c;
   border: 1px solid var(--card-border);
@@ -94,6 +131,16 @@ select, input[type="text"] {
   width: 100%;
 }
 select:focus, input[type="text"]:focus { outline: none; border-color: var(--accent); }
+
+/* clean dropdown look inside the filter panel */
+.filter-panel select {
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%239aa0b0'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  padding-right: 32px;
+}
 
 .status-line { color: var(--muted); font-size: 0.85rem; margin-top: 14px; min-height: 1.2em; }
 

@@ -151,9 +151,11 @@ async function loadLibrary() {
   }
 }
 
-/** Rebuild the genre dropdown from whatever genres exist in the library. */
+/** Rebuild the genre dropdown from whatever genres exist in the library,
+ *  then refresh the artist list to match. */
 function populateGenres() {
   const sel = $("genre-select");
+  const prev = sel.value;
   sel.innerHTML = '<option value="">All genres</option>';
   const genres = [...new Set(state.library.map((t) => t.genre).filter(Boolean))].sort();
   for (const g of genres) {
@@ -162,6 +164,27 @@ function populateGenres() {
     opt.textContent = g;
     sel.appendChild(opt);
   }
+  if ([...sel.options].some((o) => o.value === prev)) sel.value = prev; // keep choice
+  populateArtists();
+}
+
+/** Rebuild the artist dropdown with every artist in the library — narrowed
+ *  to the currently selected genre, if any. Selection is kept when still valid. */
+function populateArtists() {
+  const sel = $("artist-select");
+  const prev = sel.value;
+  const genre = $("genre-select").value;
+  const tracks = genre ? state.library.filter((t) => t.genre === genre) : state.library;
+  const artists = [...new Set(tracks.map((t) => t.artist).filter(Boolean))]
+    .sort((a, b) => a.localeCompare(b));
+  sel.innerHTML = '<option value="">All artists</option>';
+  for (const a of artists) {
+    const opt = document.createElement("option");
+    opt.value = a;
+    opt.textContent = a;
+    sel.appendChild(opt);
+  }
+  if ([...sel.options].some((o) => o.value === prev)) sel.value = prev; // keep choice
 }
 
 // ---------------- game setup ----------------
@@ -169,14 +192,14 @@ function populateGenres() {
 /** Build (and shuffle) the pool of tracks for this game, applying any
  *  genre/artist filters when "Filter by genre / artist" is selected. */
 function buildPool() {
-  // full library by default; the checkbox optionally narrows it
+  // full library by default; the filter overlay optionally narrows it.
+  // Both dropdowns list real library values, so exact matching is safe here.
   let pool = state.library.slice();
   if ($("filter-toggle").checked) {
     const genre = $("genre-select").value;
-    const artist = norm($("artist-input").value);
-    if (genre) pool = pool.filter((t) => t.genre === genre); // exact genre match
-    // fuzzy artist filter with a looser threshold — setup shouldn't be strict
-    if (artist) pool = pool.filter((t) => fuzzyMatch($("artist-input").value, t.artist, 0.5));
+    const artist = $("artist-select").value;
+    if (genre) pool = pool.filter((t) => t.genre === genre);
+    if (artist) pool = pool.filter((t) => t.artist === artist);
   }
   // shuffle
   for (let i = pool.length - 1; i > 0; i--) {
@@ -388,9 +411,21 @@ function endGame() {
 // Event listeners: filter toggle, snippet +buttons, play/submit/next/start/end,
 // and Enter-to-submit in either guess box.
 
+// Filter overlay: the checkbox opens/closes it; × or clicking the dimmed
+// backdrop closes it (and unchecks the box so state stays in sync).
+function closeFilter() {
+  $("filter-toggle").checked = false;
+  $("filter-overlay").classList.add("hidden");
+}
 $("filter-toggle").addEventListener("change", () => {
-  $("filter-box").classList.toggle("hidden", !$("filter-toggle").checked);
+  $("filter-overlay").classList.toggle("hidden", !$("filter-toggle").checked);
 });
+$("filter-close").addEventListener("click", closeFilter);
+$("filter-overlay").addEventListener("click", (e) => {
+  if (e.target === $("filter-overlay")) closeFilter(); // click outside panel
+});
+// changing genre re-populates the artist list for that genre
+$("genre-select").addEventListener("change", populateArtists);
 
 document.querySelectorAll(".btn-inc").forEach((b) =>
   b.addEventListener("click", () => {
