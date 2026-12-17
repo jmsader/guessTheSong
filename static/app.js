@@ -410,13 +410,12 @@ function endGame() {
 }
 
 // ---------------- wiring ----------------
-// Event listeners: filter toggle, snippet +buttons, play/submit/next/start/end,
+// Event listeners: filter opener button, snippet +buttons, play/submit/next/start/end,
 // and Enter-to-submit in either guess box.
 
-// Filter overlay — two closing modes:
+// Filter overlay — opened by the home-screen button; two closing modes:
 //   • Apply button → commits the dropdown picks to state.filter and closes
-//   • × or backdrop click → discards any un-applied changes and closes,
-//     restoring the checkbox to whatever was actually in effect.
+//   • × or backdrop click → discards any un-applied changes and closes
 function openFilter() {
   // seed the draft selects from the committed settings each time we open.
   // Order matters: genre first, rebuild artist options for it, then restore
@@ -435,14 +434,10 @@ function applyFilter() {
   closeFilter();
 }
 function closeFilter() {
-  // checkbox reflects committed state, not draft state
-  $("filter-toggle").checked = state.filter.enabled;
   $("filter-overlay").classList.add("hidden");
 }
-$("filter-toggle").addEventListener("click", () => {
-  // the box is just an opener; closing happens via Apply or ×/backdrop
-  openFilter();
-});
+$("filter-open").addEventListener("click", openFilter);
+// (the button is just an opener; closing happens via Apply or ×/backdrop)
 $("filter-apply").addEventListener("click", applyFilter);
 $("filter-close").addEventListener("click", closeFilter); // discard mode
 $("filter-overlay").addEventListener("click", (e) => {

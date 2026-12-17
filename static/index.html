@@ -20,9 +20,9 @@
       🏆 High score: <span id="highscore-value">0%</span>
     </div>
 
-    <!-- Full library is the default; this toggle opens the filter overlay -->
+    <!-- Full library is the default; clicking this button opens the filter overlay -->
     <div class="setting-group">
-      <label class="checkbox-row"><input type="checkbox" id="filter-toggle"> Filter by genre / artist</label>
+      <button id="filter-open" class="btn filter-open-btn">🎛️ Filter by genre / artist</button>
     </div>
 
     <!-- Number of rounds; "all" uses every track in the pool -->
@@ -103,7 +103,7 @@
 </section>
 
 <!-- ============ FILTER OVERLAY ============ -->
-<!-- Opens from the home-screen checkbox; dims/blurs everything behind it
+<!-- Opens from the home-screen filter button; dims/blurs everything behind it
      so the two dropdowns sit on a clean panel instead of the busy page. -->
 <div id="filter-overlay" class="hidden">
   <div class="filter-panel">

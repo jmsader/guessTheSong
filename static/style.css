@@ -1,16 +1,18 @@
-/* Guess That Song — dark theme styling.
+/* Guess That Song — orange & burgundy dark theme styling.
    Sections: theme vars → layout/screens → home card → buttons →
    game screen → blurred feedback overlay → reveal card → results. */
 
 :root {
-  /* Theme palette — tweak here to re-skin the whole app */
-  --bg: #0f1117;
-  --card: #1a1d27;
-  --card-border: #2a2e3d;
-  --text: #e8eaf0;
-  --muted: #9aa0b0;
-  --accent: #7c6cf0;
-  --accent-hover: #9184f5;
+  /* Theme palette — orange accents on a deep burgundy background.
+     Tweak here to re-skin the whole app. */
+  --bg: #1a0d13;
+  --card: #2b1520;
+  --card-border: #4a2436;
+  --text: #f5ecec;
+  --muted: #c09aa8;
+  --accent: #f97316;      /* orange */
+  --accent-hover: #fb923c;
+  --burgundy: #800020;    /* secondary accent, used for surfaces below */
   --green: #4ade80;
   --red: #f87171;
 }
@@ -44,8 +46,8 @@ h1 { font-size: 2rem; margin-bottom: 6px; }
 .subtitle { color: var(--muted); margin-bottom: 24px; }
 
 .highscore {
-  background: rgba(124, 108, 240, 0.12);
-  border: 1px solid rgba(124, 108, 240, 0.4);
+  background: rgba(249, 115, 22, 0.12);
+  border: 1px solid rgba(249, 115, 22, 0.4);
   border-radius: 10px;
   padding: 10px 16px;
   margin-bottom: 24px;
@@ -55,24 +57,18 @@ h1 { font-size: 2rem; margin-bottom: 6px; }
 .setting-group { text-align: left; margin-bottom: 22px; }
 .group-label { display: block; font-size: 0.85rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 8px; }
 
-/* filter toggle (checkbox styled like the old radio pills) */
-.checkbox-row {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  background: #22263300;
+/* filter opener — a plain clickable pill (no checkbox); clicking it
+   opens the filter overlay directly */
+.filter-open-btn {
+  width: 100%;
+  background: #3a1f2d;
   border: 1px solid var(--card-border);
-  border-radius: 8px;
-  padding: 8px 14px;
-  cursor: pointer;
-  font-size: 0.95rem;
 }
-.checkbox-row:hover { border-color: var(--accent); }
-.checkbox-row input { accent-color: var(--accent); }
+.filter-open-btn:hover { background: #4b2939; border-color: var(--accent); }
 
 .radio-row { display: flex; flex-wrap: wrap; gap: 10px; }
 .radio-row label {
-  background: #22263300;
+  background: transparent;
   border: 1px solid var(--card-border);
   border-radius: 8px;
   padding: 8px 14px;
@@ -90,7 +86,7 @@ h1 { font-size: 2rem; margin-bottom: 6px; }
   position: fixed;
   inset: 0;
   z-index: 60;
-  background: rgba(15, 17, 23, 0.7);
+  background: rgba(26, 13, 19, 0.7);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px); /* Safari */
   display: flex;
@@ -124,7 +120,7 @@ h1 { font-size: 2rem; margin-bottom: 6px; }
 .filter-apply { width: 100%; margin-top: 24px; padding: 12px; }
 
 select, input[type="text"] {
-  background: #12141c;
+  background: #1f0e16;
   border: 1px solid var(--card-border);
   color: var(--text);
   border-radius: 8px;
@@ -138,7 +134,7 @@ select:focus, input[type="text"]:focus { outline: none; border-color: var(--acce
 .filter-panel select {
   appearance: none;
   -webkit-appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%239aa0b0'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23c09aa8'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 12px center;
   padding-right: 32px;
@@ -154,17 +150,17 @@ select:focus, input[type="text"]:focus { outline: none; border-color: var(--acce
   font-size: 1rem;
   cursor: pointer;
   color: var(--text);
-  background: #262a38;
+  background: #3a1f2d;
   transition: background 0.15s, transform 0.05s;
 }
-.btn:hover { background: #303548; }
+.btn:hover { background: #4b2939; }
 .btn:active { transform: scale(0.97); }
 .btn:disabled { opacity: 0.45; cursor: default; }
 
 .btn-primary { background: var(--accent); font-weight: 600; }
 .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
 .btn-big { width: 100%; padding: 14px; font-size: 1.1rem; margin-top: 6px; }
-.btn-small { padding: 5px 12px; font-size: 0.8rem; background: #303548; }
+.btn-small { padding: 5px 12px; font-size: 0.8rem; background: #4b2939; }
 
 /* ---------- game screen ---------- */
 #screen-game.active { justify-content: flex-start; gap: 20px; padding-top: 32px; }
@@ -212,7 +208,7 @@ select:focus, input[type="text"]:focus { outline: none; border-color: var(--acce
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(15, 17, 23, 0.55);
+  background: rgba(26, 13, 19, 0.55);
   z-index: 50;
 }
 /* The "blurry acceptance" feedback: giant ✓/✗, blurred + glowing,
@@ -244,7 +240,7 @@ select:focus, input[type="text"]:focus { outline: none; border-color: var(--acce
 .cover-placeholder {
   width: 180px; height: 180px;
   border-radius: 12px;
-  background: #262a38;
+  background: #3a1f2d;
   display: flex; align-items: center; justify-content: center;
   font-size: 4rem; color: var(--muted);
   margin: 0 auto 16px;
