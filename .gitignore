@@ -5,3 +5,6 @@ __pycache__/
 
 # local machine config (music folder paths)
 library.json
+
+# macOS folder metadata
+.DS_Store
