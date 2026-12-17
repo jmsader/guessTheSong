@@ -154,12 +154,20 @@ async function loadLibrary() {
     const data = await readJson(res);
     state.library = data.tracks || [];
     populateGenres();
+    // reflect the active library folder + track count on the picker button
+    // (this also runs at startup, so the default ~/Music shows up there too)
+    const full = (data.dirs && data.dirs[0]) || "";
+    if (full) {
+      const name = full.split("/").filter(Boolean).pop() || full;
+      $("pick-dir-btn").textContent = `📁 ${name} — ${state.library.length} tracks`;
+    }
     if (state.library.length === 0) {
       $("library-status").textContent =
         "⚠️ No audio files found. Choose a music folder above to add some.";
       $("start-btn").disabled = true;
     } else {
-      $("library-status").textContent = `${state.library.length} tracks ready`;
+      // no status text here — the count already lives on the picker button
+      $("library-status").textContent = "";
       $("start-btn").disabled = false;
     }
   } catch (e) {
@@ -498,11 +506,7 @@ $("pick-dir-btn").addEventListener("click", async () => {
     const data = await readJson(res);
     if (data.cancelled) return; // user hit Cancel — leave status untouched
     if (!res.ok) throw new Error(data.error || "could not link folder");
-    await loadLibrary(); // refresh tracks + genre dropdowns
-    // show the chosen folder + track count right on the picker button itself
-    const full = (data.dirs && data.dirs[0]) || "";
-    const name = full.split("/").filter(Boolean).pop() || full;
-    $("pick-dir-btn").textContent = `📁 ${name} — ${data.count} tracks`;
+    await loadLibrary(); // refreshes tracks, dropdowns, and the button label
   } catch (err) {
     $("library-status").textContent = `⚠️ ${err.message}`;
   }
