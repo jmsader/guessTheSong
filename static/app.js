@@ -384,8 +384,13 @@ function submitGuess() {
   }, 1100);
 }
 
+// Handle for the auto-advance timer so an early Next click can cancel it
+// (otherwise the pending timeout would skip a second round).
+let revealTimer = null;
+
 /** Show the answer card: album cover (or ♪ placeholder), title/artist,
- *  and a per-field breakdown of points earned this round. */
+ *  and a per-field breakdown of points earned this round. The game then
+ *  auto-advances to the next round after 2s; Next skips ahead early. */
 function showReveal(track, songOk, artistOk, pts, roundPct) {
   const fmt = fmtPts; // trim float noise
   const cover = $("reveal-cover");
@@ -415,10 +420,16 @@ function showReveal(track, songOk, artistOk, pts, roundPct) {
   else ptsHtml += '<span class="missed">✗ artist</span>';
   ptsHtml += ` <span class="round-pct">— round: ${roundPct}%</span>`;
   $("reveal-points").innerHTML = ptsHtml;
+
+  // auto-advance after a 2s look at the answer (Next still skips early)
+  clearTimeout(revealTimer);
+  revealTimer = setTimeout(nextRound, 2000);
 }
 
-/** Advance to the next round, or end the game if that was the last one. */
+/** Advance to the next round, or end the game if that was the last one.
+ *  Called automatically 2s after the reveal (or immediately via Next). */
 function nextRound() {
+  clearTimeout(revealTimer); // cancel any pending auto-advance
   state.roundIdx++;
   // in endless mode this never triggers — the End Game button does
   if (state.roundIdx >= state.totalRounds) {

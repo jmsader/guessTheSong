@@ -89,9 +89,11 @@ and falls back to `~/Music` if that's missing too.
    field earns points based on how much of the song you heard: guessing off a
    0.1 s clip pays **50 pts per field**; by the time you're at 10 s it's worth
    **25 pts** — so short, confident guesses are rewarded.
-4. A blurred green points total (or red 0) flashes, then the reveal card shows the correct song with
-   its album cover and a points breakdown (including that round's percentage).
-   Hit **Next** to continue.
+4. A blurred green points total (or red 0 — 🍐 for a perfect round) flashes,
+   then the reveal card shows the correct song with its album cover and a
+   points breakdown (including that round's percentage). The game moves on to
+   the next round **automatically after 2 seconds**; hit **Next** if you want
+   to skip ahead sooner.
 5. In **∞ endless mode**, songs keep coming until you press **End Game** in the
    header. Your final score is the average percentage across all rounds — beat
    your high score to earn the 🏆 badge.

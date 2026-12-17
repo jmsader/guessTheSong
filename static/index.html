@@ -8,7 +8,7 @@
 <title>Guess That Song 🤠</title>
 <!-- Version query (?v=…) busts browser caches after updates — bump it
      whenever app.js/style.css change so clients never run stale code. -->
-<link rel="stylesheet" href="/style.css?v=20261217d">
+<link rel="stylesheet" href="/style.css?v=20261217e">
 </head>
 <body>
 
@@ -89,7 +89,8 @@
   <!-- feedback overlay: blurred check / X -->
   <div id="feedback-overlay" class="hidden"><span id="feedback-symbol"></span></div>
 
-  <!-- reveal card -->
+  <!-- reveal card: shown after each guess; auto-advances to the next
+       round after 2s, or click Next → to skip ahead immediately -->
   <div id="reveal-card" class="reveal-card hidden">
     <img id="reveal-cover" src="" alt="Album cover">
     <div id="reveal-placeholder" class="cover-placeholder hidden">♪</div>
@@ -129,6 +130,6 @@
   </div>
 </div>
 
-<script src="/app.js?v=20261217d"></script>
+<script src="/app.js?v=20261217e"></script>
 </body>
 </html>
