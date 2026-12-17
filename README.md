@@ -17,8 +17,8 @@ dependencies, nothing leaves your machine except optional album-art lookups.
 - **Risk/reward scoring**: a correct field is worth **50 pts at 0.1 s**, scaling
   down linearly to **25 pts at 10 s** — the longer you listen, the less it's worth
 - Score is the **average percentage of points available across rounds**
-- Blurred green points-total (or red 0) feedback after guessing, then the
-  answer is revealed with its album cover
+- Blurred green points-total (red 0 if nothing matched — and a 🍐 for a perfect
+  round!) feedback after guessing, then the answer is revealed with its album cover
 - **High score (%)** saved in your browser and always shown on the home page
 - Reads MP3, M4A/AAC, FLAC, WAV, AIFF — embedded tags when present, filename
   fallback (`Artist - Title.mp3`) otherwise; embedded covers with an iTunes

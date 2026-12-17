@@ -369,8 +369,10 @@ function submitGuess() {
 
   // blurred feedback overlay: the points earned this round (green), or a
   // red 0 when nothing matched — same presentation as the old ✓/✗ flash.
+  // A perfect round (both fields correct, e.g. 50+50) earns a 🍐 instead.
   const sym = $("feedback-symbol");
-  sym.textContent = earned > 0 ? fmtPts(earned) : "0";
+  const perfect = songOk && artistOk;
+  sym.textContent = perfect ? "🍐" : earned > 0 ? fmtPts(earned) : "0";
   sym.className = earned > 0 ? "correct" : "wrong";
   $("feedback-overlay").classList.remove("hidden");
 
