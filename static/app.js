@@ -57,6 +57,7 @@ function currentPct() {
 const audio = new Audio();
 let rafId = null;     // handle for the rAF loop that stops playback on time
 let stopTimer = null; // backup setTimeout — rAF pauses when the window is hidden
+let playGen = 0;      // generation counter: stale async play chains bail out
 
 // ---------------- fuzzy matching ("blurry acceptance") ----------------
 // Guesses are graded generously: typos, accents, "feat." clauses,
@@ -366,8 +367,10 @@ function detectStartOffset(track) {
 
 // ---------------- playback ----------------
 
-/** Stop any snippet currently playing; cancels both stop mechanisms. */
+/** Stop any snippet currently playing; cancels both stop mechanisms and
+ *  invalidates any in-flight async play chains (rapid re-presses). */
 function stopPlayback() {
+  playGen++; // every pending chain checks this and bails if stale
   if (rafId) cancelAnimationFrame(rafId);
   rafId = null;
   if (stopTimer) clearTimeout(stopTimer);
@@ -382,23 +385,28 @@ function stopPlayback() {
 async function playSnippet() {
   const track = currentTrack();
   stopPlayback();
+  const gen = playGen; // this press owns playback until a newer one supersedes it
   audio.src = "/audio/" + track.id;
   // first-note offset; decoded + cached on a track's first play (0 if none)
   const offset = await detectStartOffset(track);
+  if (gen !== playGen) return; // superseded while awaiting — drop this chain
   const stopAt = offset + state.snippetLen; // cumulative target from the note
 
   const startWhenReady = () => {
+    if (gen !== playGen) return;
     // Seek first and only start once the seek actually took effect — WebKit
     // can defer seeks right after load, which would otherwise play from the
     // top of the file (longer-than-intended snippets).
     let tries = 0;
     const go = () => {
+      if (gen !== playGen) return; // superseded during seek retries
       audio.play().catch(() => {});
       // Primary stop: a timer sized to the remaining snippet. rAF alone is
       // not enough — it pauses when the window loses focus while audio keeps
       // playing, letting snippets run long. The rAF tick below still gives
       // frame-accurate stops in the foreground; whichever fires first wins.
       stopTimer = setTimeout(() => {
+        if (gen !== playGen) return; // a newer press owns playback now
         audio.pause();
         stopTimer = null;
         if (rafId) cancelAnimationFrame(rafId);
@@ -418,6 +426,7 @@ async function playSnippet() {
       rafId = requestAnimationFrame(tick);
     };
     const trySeek = () => {
+      if (gen !== playGen) return; // stale retry loop — drop it
       audio.currentTime = offset;
       if (Math.abs(audio.currentTime - offset) < 0.05 || ++tries >= 4) go();
       else setTimeout(trySeek, 30); // seek deferred — retry shortly
@@ -426,7 +435,9 @@ async function playSnippet() {
   };
 
   if (audio.readyState >= 1) startWhenReady();
-  else audio.addEventListener("loadedmetadata", startWhenReady, { once: true });
+  else audio.addEventListener("loadedmetadata", () => {
+    if (gen === playGen) startWhenReady(); // ignore loads from superseded presses
+  }, { once: true });
 }
 
 // ---------------- guessing & scoring ----------------
