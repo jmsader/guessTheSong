@@ -237,10 +237,11 @@ select:focus, input[type="text"]:focus { outline: none; border-color: var(--acce
   background: rgba(26, 13, 19, 0.55);
   z-index: 50;
 }
-/* The "blurry acceptance" feedback: giant ✓/✗, blurred + glowing,
-   pops in then fades with the overlay after ~1.1s (see app.js). */
+/* The "blurry acceptance" feedback: giant points total (green) or red 0,
+   blurred + glowing, pops in then fades with the overlay after ~1.1s
+   (see app.js). Sized so values like "1.73" still fit on one line. */
 #feedback-symbol {
-  font-size: 16rem;
+  font-size: 9rem;
   font-weight: 900;
   line-height: 1;
   filter: blur(7px);

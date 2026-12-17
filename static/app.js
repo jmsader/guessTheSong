@@ -337,7 +337,8 @@ function playSnippet() {
 // ---------------- guessing & scoring ----------------
 
 /** Grade the guess: song title worth 1 pt, artist worth 1 pt (fuzzy).
- *  Shows the blurred ✓/✗ overlay, then reveals the answer card. */
+ *  Shows a blurred points-total overlay (green value / red 0), then reveals
+ *  the answer card. */
 function submitGuess() {
   if (state.answered) return; // ignore double-submits
   state.answered = true;
@@ -358,9 +359,10 @@ function submitGuess() {
   $("play-btn").disabled = true;
   document.querySelectorAll(".btn-inc").forEach((b) => (b.disabled = true));
 
-  // blurred feedback overlay
+  // blurred feedback overlay: the points earned this round (green), or a
+  // red 0 when nothing matched — same presentation as the old ✓/✗ flash.
   const sym = $("feedback-symbol");
-  sym.textContent = earned > 0 ? "✓" : "✗";
+  sym.textContent = earned > 0 ? String(Math.round(earned * 100) / 100) : "0";
   sym.className = earned > 0 ? "correct" : "wrong";
   $("feedback-overlay").classList.remove("hidden");
 
