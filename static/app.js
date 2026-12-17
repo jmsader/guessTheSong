@@ -33,16 +33,16 @@ const state = {
 };
 
 // Snippet length cap and the point scale it controls:
-// a correct field is worth 1.0 pt at 0.1s, scaling down linearly to
-// 0.5 pt at MAX_SNIPPET (10s) — shorter listens are worth more.
+// a correct field is worth 50 pts at 0.1s, scaling down linearly to
+// 25 pts at MAX_SNIPPET (10s) — shorter listens are worth more.
 const MIN_SNIPPET = 0.1;
 const MAX_SNIPPET = 10;
 
 /** Points awarded per correct field for the current snippet length. */
 function pointsPerField() {
   const t = Math.min(Math.max(state.snippetLen, MIN_SNIPPET), MAX_SNIPPET);
-  // linear interpolation: (0.1s → 1.0) … (10s → 0.5)
-  const pts = 1 - ((t - MIN_SNIPPET) / (MAX_SNIPPET - MIN_SNIPPET)) * 0.5;
+  // linear interpolation: (0.1s → 50) … (10s → 25)
+  const pts = 50 - ((t - MIN_SNIPPET) / (MAX_SNIPPET - MIN_SNIPPET)) * 25;
   return Math.round(pts * 100) / 100;
 }
 
@@ -290,6 +290,14 @@ function loadRound() {
 
 function updateSnippetDisplay() {
   $("snippet-len-display").textContent = state.snippetLen.toFixed(2) + "s";
+  // keep the per-field point labels next to each guess box in sync
+  const pts = pointsPerField();
+  document.querySelectorAll(".pts").forEach((el) => (el.textContent = `(${fmtPts(pts)} pt)`));
+}
+
+/** Trim float noise for display: 50 → "50", 48.74 → "48.74". */
+function fmtPts(v) {
+  return String(Math.round(v * 100) / 100);
 }
 
 /** Header score readout, as a running average percentage. */
@@ -362,7 +370,7 @@ function submitGuess() {
   // blurred feedback overlay: the points earned this round (green), or a
   // red 0 when nothing matched — same presentation as the old ✓/✗ flash.
   const sym = $("feedback-symbol");
-  sym.textContent = earned > 0 ? String(Math.round(earned * 100) / 100) : "0";
+  sym.textContent = earned > 0 ? fmtPts(earned) : "0";
   sym.className = earned > 0 ? "correct" : "wrong";
   $("feedback-overlay").classList.remove("hidden");
 
@@ -377,7 +385,7 @@ function submitGuess() {
 /** Show the answer card: album cover (or ♪ placeholder), title/artist,
  *  and a per-field breakdown of points earned this round. */
 function showReveal(track, songOk, artistOk, pts, roundPct) {
-  const fmt = (v) => String(Math.round(v * 100) / 100); // trim float noise
+  const fmt = fmtPts; // trim float noise
   const cover = $("reveal-cover");
   const ph = $("reveal-placeholder");
   // hide until we know if there's art (avoid broken-image flash)

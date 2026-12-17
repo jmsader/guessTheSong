@@ -8,7 +8,7 @@
 <title>Guess That Song 🎵</title>
 <!-- Version query (?v=…) busts browser caches after updates — bump it
      whenever app.js/style.css change so clients never run stale code. -->
-<link rel="stylesheet" href="/style.css?v=20261217a">
+<link rel="stylesheet" href="/style.css?v=20261217b">
 </head>
 <body>
 
@@ -72,14 +72,15 @@
     </div>
   </div>
 
-  <!-- Two independent guess boxes, worth 1 point each (fuzzy graded) -->
+  <!-- Two independent guess boxes; the per-field point value shown in each
+       label updates live with the snippet length (50 pts @ 0.1s → 25 @ 10s) -->
   <div class="guess-card">
     <div class="guess-field">
-      <label>Song title <span class="pts">(1 pt)</span></label>
+      <label>Song title <span class="pts">(50 pt)</span></label>
       <input type="text" id="guess-song" placeholder="Song name…" autocomplete="off">
     </div>
     <div class="guess-field">
-      <label>Artist <span class="pts">(1 pt)</span></label>
+      <label>Artist <span class="pts">(50 pt)</span></label>
       <input type="text" id="guess-artist" placeholder="Artist name…" autocomplete="off">
     </div>
     <button id="submit-btn" class="btn btn-primary">Submit Guess</button>
@@ -128,6 +129,6 @@
   </div>
 </div>
 
-<script src="/app.js?v=20261217a"></script>
+<script src="/app.js?v=20261217b"></script>
 </body>
 </html>

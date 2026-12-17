@@ -14,11 +14,11 @@ dependencies, nothing leaves your machine except optional album-art lookups.
   capped at **10 s**
 - Replay the snippet **as many times as you want** per round
 - Two separate guess boxes — song title and artist, graded separately
-- **Risk/reward scoring**: a correct field is worth **1.0 pt at 0.1 s**, scaling
-  down linearly to **0.5 pt at 10 s** — the longer you listen, the less it's worth
+- **Risk/reward scoring**: a correct field is worth **50 pts at 0.1 s**, scaling
+  down linearly to **25 pts at 10 s** — the longer you listen, the less it's worth
 - Score is the **average percentage of points available across rounds**
-- Blurred green ✓ / red ✗ feedback after guessing, then the answer is revealed
-  with its album cover
+- Blurred green points-total (or red 0) feedback after guessing, then the
+  answer is revealed with its album cover
 - **High score (%)** saved in your browser and always shown on the home page
 - Reads MP3, M4A/AAC, FLAC, WAV, AIFF — embedded tags when present, filename
   fallback (`Artist - Title.mp3`) otherwise; embedded covers with an iTunes
@@ -87,9 +87,9 @@ and falls back to `~/Music` if that's missing too.
 3. Type the **song title** and/or **artist** into the two boxes (Enter submits)
    and hit **Submit Guess**. Matching is deliberately forgiving. Each correct
    field earns points based on how much of the song you heard: guessing off a
-   0.1 s clip pays **1.0 pt per field**; by the time you're at 10 s it's worth
-   **0.5 pt** — so short, confident guesses are rewarded.
-4. A blurred ✓ or ✗ flashes, then the reveal card shows the correct song with
+   0.1 s clip pays **50 pts per field**; by the time you're at 10 s it's worth
+   **25 pts** — so short, confident guesses are rewarded.
+4. A blurred green points total (or red 0) flashes, then the reveal card shows the correct song with
    its album cover and a points breakdown (including that round's percentage).
    Hit **Next** to continue.
 5. In **∞ endless mode**, songs keep coming until you press **End Game** in the
