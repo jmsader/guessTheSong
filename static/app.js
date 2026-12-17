@@ -467,19 +467,26 @@ function submitGuess() {
 
   // blurred feedback overlay: the points earned this round (green), or a
   // red 0 when nothing matched — same presentation as the old ✓/✗ flash.
-  // A perfect round (both fields correct, e.g. 50+50) earns a 🍐 instead.
+  // A perfect round (both fields correct, e.g. 50+50) earns a 🍐 instead,
+  // and a zero-point round swaps in the consolation dog photo instead of
+  // the red 0 ("You'll fetch 'em next time").
   const sym = $("feedback-symbol");
   const perfect = songOk && artistOk;
-  sym.textContent = perfect ? "🍐" : earned > 0 ? fmtPts(earned) : "0";
-  sym.className = earned > 0 ? "correct" : "wrong";
+  const zero = earned === 0; // nothing matched at all this round
+  sym.textContent = perfect ? "🍐" : fmtPts(earned);
+  sym.classList.toggle("correct", !zero);
+  sym.classList.toggle("wrong", false); // hidden on zeros anyway
+  sym.classList.toggle("hidden", zero);
+  $("feedback-dog").classList.toggle("hidden", !zero);
   $("feedback-overlay").classList.remove("hidden");
 
   updateScoreLabel();
 
+  // linger a bit longer on the dog so the message is actually readable
   setTimeout(() => {
     $("feedback-overlay").classList.add("hidden");
     showReveal(track, songOk, artistOk, pts, roundPct);
-  }, 1100);
+  }, zero ? 2000 : 1100);
 }
 
 // Handle for the auto-advance timer so an early Next click can cancel it

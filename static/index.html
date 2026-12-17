@@ -8,7 +8,7 @@
 <title>Guess That Song 🤠</title>
 <!-- Version query (?v=…) busts browser caches after updates — bump it
      whenever app.js/style.css change so clients never run stale code. -->
-<link rel="stylesheet" href="/style.css?v=20261217i">
+<link rel="stylesheet" href="/style.css?v=20261217j">
 </head>
 <body>
 
@@ -86,8 +86,15 @@
     <button id="submit-btn" class="btn btn-primary">Submit Guess</button>
   </div>
 
-  <!-- feedback overlay: blurred check / X -->
-  <div id="feedback-overlay" class="hidden"><span id="feedback-symbol"></span></div>
+  <!-- feedback overlay: points total (green) or the zero-point dog -->
+  <div id="feedback-overlay" class="hidden">
+    <span id="feedback-symbol"></span>
+    <!-- Zero-point consolation prize: a very good boy who'll fetch 'em next time -->
+    <div id="feedback-dog" class="hidden">
+      <img src="/dog.jpg?v=20261217j" alt="A black dog in the grass">
+      <p>You'll fetch 'em next time</p>
+    </div>
+  </div>
 
   <!-- reveal card: shown after each guess; auto-advances to the next
        round after 2s, or click Next → to skip ahead immediately -->
@@ -138,6 +145,6 @@
   </div>
 </div>
 
-<script src="/app.js?v=20261217i"></script>
+<script src="/app.js?v=20261217j"></script>
 </body>
 </html>

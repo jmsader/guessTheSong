@@ -281,6 +281,22 @@ input[type="text"]:focus { outline: none; border-color: var(--accent); }
 #feedback-symbol.correct { color: var(--green); text-shadow: 0 0 60px rgba(74, 222, 128, 0.8); }
 #feedback-symbol.wrong   { color: var(--red);   text-shadow: 0 0 60px rgba(248, 113, 113, 0.8); }
 
+/* Zero-point consolation prize: the dog photo + caption replaces the red 0.
+   Same pop-in animation as the points symbol so it feels consistent. */
+#feedback-dog { text-align: center; animation: pop 0.35s ease-out; }
+#feedback-dog img {
+  width: min(46vmin, 320px);
+  border-radius: 18px;
+  border: 3px solid var(--card-border);
+  box-shadow: 0 0 60px rgba(248, 113, 113, 0.5); /* red glow like the old ✗ */
+}
+#feedback-dog p {
+  color: var(--red);
+  font-weight: 700;
+  margin-top: 14px;
+  text-shadow: 0 0 20px rgba(248, 113, 113, 0.6);
+}
+
 @keyframes pop {
   from { transform: scale(0.4); opacity: 0; }
   to   { transform: scale(1);   opacity: 1; }
