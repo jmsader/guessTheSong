@@ -602,7 +602,8 @@ function updateFilterNote() {
   // ("All tracks" when Apply was hit with both dropdowns left on All)
   const pick = [f.genre, f.artist].filter(Boolean).join(" · ") || "All tracks";
   $("filter-open").textContent = `${pick} — ${n} song${n === 1 ? "" : "s"}`;
-  $("filter-count-note").textContent = `🎯 ${n} of ${total} songs match`;
+  // simple before → after count, e.g. "75 → 12 songs"
+  $("filter-count-note").textContent = `${total} → ${n} songs`;
 }
 
 function applyFilter() {
