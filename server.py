@@ -226,7 +226,11 @@ def parse_m4a(path):
                                 if len(payload) > 100:
                                     out["_cover"] = payload
                             else:
+                                # Some encoders leave NUL padding around the text
+                                # (e.g. "\x00\x00\x00\x00Hip-Hop/Rap") — strip it so
+                                # tags don't come out garbled in the UI.
                                 txt = payload.decode("utf-8", "replace").strip()
+                                txt = txt.strip("\x00").strip()
                                 if txt:
                                     out[key] = txt
                 return out
