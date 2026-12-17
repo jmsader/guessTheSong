@@ -493,18 +493,16 @@ $("again-btn").addEventListener("click", () => showScreen("home"));
  *  native macOS "choose folder" dialog via AppleScript. The chosen folder is
  *  linked directly — files are read in place, nothing is copied anywhere. */
 $("pick-dir-btn").addEventListener("click", async () => {
-  $("library-status").textContent = "Waiting for the macOS folder dialog…";
   try {
     const res = await fetch("/api/library/pick", { method: "POST" });
     const data = await readJson(res);
-    if (data.cancelled) {
-      $("library-status").textContent = ""; // user hit Cancel — stay quiet
-      return;
-    }
+    if (data.cancelled) return; // user hit Cancel — leave status untouched
     if (!res.ok) throw new Error(data.error || "could not link folder");
     await loadLibrary(); // refresh tracks + genre dropdowns
-    $("library-status").textContent =
-      `📁 Linked ${data.count} tracks from the chosen folder.`;
+    // show which folder was chosen: last path component, ~ for the home dir
+    const full = (data.dirs && data.dirs[0]) || "";
+    const name = full.split("/").filter(Boolean).pop() || full;
+    $("library-status").textContent = `📁 ${name} — ${data.count} tracks`;
   } catch (err) {
     $("library-status").textContent = `⚠️ ${err.message}`;
   }
