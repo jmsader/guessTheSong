@@ -5,6 +5,3 @@ __pycache__/
 
 # local machine config (music folder paths)
 library.json
-
-# sample audio used for testing
-test_music/
