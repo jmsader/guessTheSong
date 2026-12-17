@@ -499,10 +499,10 @@ $("pick-dir-btn").addEventListener("click", async () => {
     if (data.cancelled) return; // user hit Cancel — leave status untouched
     if (!res.ok) throw new Error(data.error || "could not link folder");
     await loadLibrary(); // refresh tracks + genre dropdowns
-    // show which folder was chosen: last path component, ~ for the home dir
+    // show the chosen folder + track count right on the picker button itself
     const full = (data.dirs && data.dirs[0]) || "";
     const name = full.split("/").filter(Boolean).pop() || full;
-    $("library-status").textContent = `📁 ${name} — ${data.count} tracks`;
+    $("pick-dir-btn").textContent = `📁 ${name} — ${data.count} tracks`;
   } catch (err) {
     $("library-status").textContent = `⚠️ ${err.message}`;
   }
