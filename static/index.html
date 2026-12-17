@@ -13,20 +13,16 @@
 <!-- ============ HOME SCREEN ============ -->
 <section id="screen-home" class="screen active">
   <div class="home-card">
-    <h1>🎵 Guess That Song</h1>
-    <p class="subtitle">How well do you know your library?</p>
+    <h1>🎵 Guess That Song 🍐</h1>
 
-    <div id="highscore-banner" class="highscore hidden">
-      🏆 High score: <span id="highscore-value">0</span>
+    <!-- always visible; value is a percentage of points available -->
+    <div id="highscore-banner" class="highscore">
+      🏆 High score: <span id="highscore-value">0%</span>
     </div>
 
-    <!-- Source: whole library, or narrow it with genre/artist filters -->
+    <!-- Full library is the default; this toggle optionally narrows it -->
     <div class="setting-group">
-      <label class="group-label">Music source</label>
-      <div class="radio-row">
-        <label><input type="radio" name="source" value="library" checked> Full library scan</label>
-        <label><input type="radio" name="source" value="filter"> Filter by genre / artist</label>
-      </div>
+      <label class="checkbox-row"><input type="checkbox" id="filter-toggle"> Filter by genre / artist</label>
     </div>
 
     <div id="filter-box" class="setting-group hidden">
@@ -43,7 +39,7 @@
         <label><input type="radio" name="gamelength" value="5"> 5 songs</label>
         <label><input type="radio" name="gamelength" value="10" checked> 10 songs</label>
         <label><input type="radio" name="gamelength" value="20"> 20 songs</label>
-        <label><input type="radio" name="gamelength" value="all"> All available</label>
+        <label><input type="radio" name="gamelength" value="inf" title="Endless — play until you end the game"> ∞ endless</label>
       </div>
     </div>
 
@@ -55,8 +51,10 @@
 <!-- ============ GAME SCREEN ============ -->
 <section id="screen-game" class="screen">
   <header class="game-header">
-    <span id="round-label">Round 1 / 10</span>
-    <span id="score-label">Score: 0</span>
+    <span id="round-label">Round 1</span>
+    <!-- only used in ∞ endless mode to finish early -->
+    <button id="end-btn" class="btn btn-small hidden">End Game</button>
+    <span id="score-label">Score: 0%</span>
   </header>
 
   <!-- Snippet player: Play restarts from 0:00; +buttons stack onto the

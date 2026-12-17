@@ -55,6 +55,21 @@ h1 { font-size: 2rem; margin-bottom: 6px; }
 .setting-group { text-align: left; margin-bottom: 22px; }
 .group-label { display: block; font-size: 0.85rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 8px; }
 
+/* filter toggle (checkbox styled like the old radio pills) */
+.checkbox-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #22263300;
+  border: 1px solid var(--card-border);
+  border-radius: 8px;
+  padding: 8px 14px;
+  cursor: pointer;
+  font-size: 0.95rem;
+}
+.checkbox-row:hover { border-color: var(--accent); }
+.checkbox-row input { accent-color: var(--accent); }
+
 .radio-row { display: flex; flex-wrap: wrap; gap: 10px; }
 .radio-row label {
   background: #22263300;
@@ -100,6 +115,7 @@ select:focus, input[type="text"]:focus { outline: none; border-color: var(--acce
 .btn-primary { background: var(--accent); font-weight: 600; }
 .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
 .btn-big { width: 100%; padding: 14px; font-size: 1.1rem; margin-top: 6px; }
+.btn-small { padding: 5px 12px; font-size: 0.8rem; background: #303548; }
 
 /* ---------- game screen ---------- */
 #screen-game.active { justify-content: flex-start; gap: 20px; padding-top: 32px; }
@@ -189,6 +205,7 @@ select:focus, input[type="text"]:focus { outline: none; border-color: var(--acce
 .reveal-points { margin: 14px 0; font-weight: 700; font-size: 1.05rem; min-height: 1.3em; }
 .reveal-points .got { color: var(--green); }
 .reveal-points .missed { color: var(--red); }
+.round-pct { color: var(--muted); font-weight: 600; }
 
 /* ---------- results ---------- */
 .final-score { font-size: 1.4rem; margin-bottom: 8px; }

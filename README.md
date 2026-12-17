@@ -7,15 +7,19 @@ dependencies, nothing leaves your machine except optional album-art lookups.
 
 ## Features
 
-- **Full library scan** or filter by **genre / artist** (or both together)
-- **Selectable game length**: 5, 10, 20, or all available songs
+- **Full library by default**, with an optional **genre / artist filter** (or both)
+- **Selectable game length**: 5, 10, 20, or **∞ endless** (play until you hit End Game)
 - **Cumulative snippet playback**: starts at the first 0.1 s; tap **+0.1s /
-  +0.25s / +0.5s / +1s** to stack more time (two +1 taps → first 2.1 s plays)
+  +0.25s / +0.5s / +1s** to stack more time (two +1 taps → first 2.1 s plays),
+  capped at **10 s**
 - Replay the snippet **as many times as you want** per round
-- Two separate guess boxes — song title and artist, **1 point each**
+- Two separate guess boxes — song title and artist, graded separately
+- **Risk/reward scoring**: a correct field is worth **1.0 pt at 0.1 s**, scaling
+  down linearly to **0.5 pt at 10 s** — the longer you listen, the less it's worth
+- Score is the **average percentage of points available across rounds**
 - Blurred green ✓ / red ✗ feedback after guessing, then the answer is revealed
   with its album cover
-- **High score** saved in your browser and shown on the home page
+- **High score (%)** saved in your browser and always shown on the home page
 - Reads MP3, M4A/AAC, FLAC, WAV, AIFF — embedded tags when present, filename
   fallback (`Artist - Title.mp3`) otherwise; embedded covers with an iTunes
   Search API fallback
@@ -65,20 +69,24 @@ and falls back to `~/Music` if that's missing too.
 
 ### How to play
 
-1. **Home screen** — choose your music source (*Full library scan* or *Filter
-   by genre / artist*), pick a game length, and hit **Start Game**. Your high
-   score is displayed here once you've played at least one round.
+1. **Home screen** — optionally tick *Filter by genre / artist* to narrow the
+   library, pick a game length (including **∞ endless**), and hit **Start Game**.
+   Your high-score percentage is displayed here.
 2. **Each round** — press **▶ Play** to hear the snippet from the very first
    note. The default clip is just **0.1 s**; tap the **+** buttons to stack on
-   more time (they accumulate: +1 twice = 2.1 s). Press Play again as often as
-   you like — each press restarts from the beginning at the current length.
+   more time (they accumulate: +1 twice = 2.1 s, max 10 s). Press Play again as
+   often as you like — each press restarts from the beginning at the current length.
 3. Type the **song title** and/or **artist** into the two boxes (Enter submits)
-   and hit **Submit Guess**. Each correct field earns 1 point; matching is
-   deliberately forgiving.
+   and hit **Submit Guess**. Matching is deliberately forgiving. Each correct
+   field earns points based on how much of the song you heard: guessing off a
+   0.1 s clip pays **1.0 pt per field**; by the time you're at 10 s it's worth
+   **0.5 pt** — so short, confident guesses are rewarded.
 4. A blurred ✓ or ✗ flashes, then the reveal card shows the correct song with
-   its album cover and a points breakdown. Hit **Next** to continue.
-5. After the last round you'll see your final score — beat your high score to
-   earn the 🏆 badge.
+   its album cover and a points breakdown (including that round's percentage).
+   Hit **Next** to continue.
+5. In **∞ endless mode**, songs keep coming until you press **End Game** in the
+   header. Your final score is the average percentage across all rounds — beat
+   your high score to earn the 🏆 badge.
 
 ## Project structure
 

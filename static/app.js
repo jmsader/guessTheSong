@@ -9,11 +9,32 @@ const state = {
   library: [],        // all tracks from server
   pool: [],           // selected tracks for this game
   roundIdx: 0,
-  totalRounds: 10,
-  score: 0,
+  totalRounds: 10,    // Infinity in ∞ endless mode
+  roundPcts: [],      // per-round score as % of points available
   snippetLen: 0.1,    // cumulative seconds to play (default 0.1)
   answered: false,
 };
+
+// Snippet length cap and the point scale it controls:
+// a correct field is worth 1.0 pt at 0.1s, scaling down linearly to
+// 0.5 pt at MAX_SNIPPET (10s) — shorter listens are worth more.
+const MIN_SNIPPET = 0.1;
+const MAX_SNIPPET = 10;
+
+/** Points awarded per correct field for the current snippet length. */
+function pointsPerField() {
+  const t = Math.min(Math.max(state.snippetLen, MIN_SNIPPET), MAX_SNIPPET);
+  // linear interpolation: (0.1s → 1.0) … (10s → 0.5)
+  const pts = 1 - ((t - MIN_SNIPPET) / (MAX_SNIPPET - MIN_SNIPPET)) * 0.5;
+  return Math.round(pts * 100) / 100;
+}
+
+/** Running score as a percentage: avg of per-round %s, or 0 before round 1. */
+function currentPct() {
+  if (!state.roundPcts.length) return 0;
+  const sum = state.roundPcts.reduce((a, b) => a + b, 0);
+  return Math.round((sum / state.roundPcts.length) * 10) / 10;
+}
 
 // One shared <audio> element; snippets are cut off via requestAnimationFrame.
 const audio = new Audio();
@@ -102,13 +123,9 @@ function getHighScore() {
 function setHighScore(v) {
   localStorage.setItem(HS_KEY, String(v));
 }
-/** Show the 🏆 banner on the home screen if a high score exists. */
+/** Show the 🏆 banner on the home screen (always visible, as a %). */
 function refreshHighScoreBanner() {
-  const hs = getHighScore();
-  if (hs > 0) {
-    $("highscore-banner").classList.remove("hidden");
-    $("highscore-value").textContent = hs;
-  }
+  $("highscore-value").textContent = getHighScore() + "%";
 }
 
 // ---------------- library loading ----------------
@@ -152,8 +169,9 @@ function populateGenres() {
 /** Build (and shuffle) the pool of tracks for this game, applying any
  *  genre/artist filters when "Filter by genre / artist" is selected. */
 function buildPool() {
+  // full library by default; the checkbox optionally narrows it
   let pool = state.library.slice();
-  if (document.querySelector('input[name="source"]:checked').value === "filter") {
+  if ($("filter-toggle").checked) {
     const genre = $("genre-select").value;
     const artist = norm($("artist-input").value);
     if (genre) pool = pool.filter((t) => t.genre === genre); // exact genre match
@@ -176,10 +194,19 @@ function startGame() {
     return;
   }
   const lenChoice = document.querySelector('input[name="gamelength"]:checked').value;
-  state.totalRounds = lenChoice === "all" ? pool.length : Math.min(parseInt(lenChoice, 10), pool.length);
-  state.pool = pool.slice(0, state.totalRounds);
+  if (lenChoice === "inf") {
+    // ∞ endless mode: cycle the shuffled pool until the player ends it
+    state.totalRounds = Infinity;
+    state.pool = pool;
+  } else {
+    const n = Math.min(parseInt(lenChoice, 10), pool.length);
+    state.totalRounds = n;
+    state.pool = pool.slice(0, n);
+  }
   state.roundIdx = 0;
-  state.score = 0;
+  state.roundPcts = [];
+  // End Game button only makes sense in endless mode
+  $("end-btn").classList.toggle("hidden", lenChoice !== "inf");
   showScreen("game");
   loadRound();
 }
@@ -187,7 +214,8 @@ function startGame() {
 // ---------------- round flow ----------------
 
 function currentTrack() {
-  return state.pool[state.roundIdx];
+  // in endless mode the pool loops forever
+  return state.pool[state.roundIdx % state.pool.length];
 }
 
 /** Reset all per-round UI: snippet length back to the 0.1s default,
@@ -196,8 +224,11 @@ function loadRound() {
   state.answered = false;
   state.snippetLen = 0.1;
   updateSnippetDisplay();
-  $("round-label").textContent = `Round ${state.roundIdx + 1} / ${state.totalRounds}`;
-  $("score-label").textContent = `Score: ${state.score}`;
+  const roundTxt = state.totalRounds === Infinity
+    ? `Round ${state.roundIdx + 1}`
+    : `Round ${state.roundIdx + 1} / ${state.totalRounds}`;
+  $("round-label").textContent = roundTxt;
+  updateScoreLabel();
   $("guess-song").value = "";
   $("guess-artist").value = "";
   $("guess-song").disabled = false;
@@ -212,6 +243,11 @@ function loadRound() {
 
 function updateSnippetDisplay() {
   $("snippet-len-display").textContent = state.snippetLen.toFixed(2) + "s";
+}
+
+/** Header score readout, as a running average percentage. */
+function updateScoreLabel() {
+  $("score-label").textContent = `Score: ${currentPct()}%`;
 }
 
 // ---------------- playback ----------------
@@ -263,8 +299,11 @@ function submitGuess() {
   const track = currentTrack();
   const songOk = fuzzyMatch($("guess-song").value, track.title);
   const artistOk = fuzzyMatch($("guess-artist").value, track.artist);
-  const roundPts = (songOk ? 1 : 0) + (artistOk ? 1 : 0);
-  state.score += roundPts;
+  // each correct field is worth pointsPerField() — less if you listened longer
+  const pts = pointsPerField();
+  const earned = (songOk ? pts : 0) + (artistOk ? pts : 0);
+  const roundPct = Math.round((earned / (2 * pts)) * 100); // % of points available
+  state.roundPcts.push(roundPct);
 
   $("guess-song").disabled = true;
   $("guess-artist").disabled = true;
@@ -274,19 +313,22 @@ function submitGuess() {
 
   // blurred feedback overlay
   const sym = $("feedback-symbol");
-  sym.textContent = roundPts > 0 ? "✓" : "✗";
-  sym.className = roundPts > 0 ? "correct" : "wrong";
+  sym.textContent = earned > 0 ? "✓" : "✗";
+  sym.className = earned > 0 ? "correct" : "wrong";
   $("feedback-overlay").classList.remove("hidden");
+
+  updateScoreLabel();
 
   setTimeout(() => {
     $("feedback-overlay").classList.add("hidden");
-    showReveal(track, songOk, artistOk, roundPts);
+    showReveal(track, songOk, artistOk, pts, roundPct);
   }, 1100);
 }
 
 /** Show the answer card: album cover (or ♪ placeholder), title/artist,
  *  and a per-field breakdown of points earned this round. */
-function showReveal(track, songOk, artistOk, pts) {
+function showReveal(track, songOk, artistOk, pts, roundPct) {
+  const fmt = (v) => String(Math.round(v * 100) / 100); // trim float noise
   const cover = $("reveal-cover");
   const ph = $("reveal-placeholder");
   // hide until we know if there's art (avoid broken-image flash)
@@ -308,19 +350,18 @@ function showReveal(track, songOk, artistOk, pts) {
   $("reveal-meta").textContent = metaBits.join(" • ");
 
   let ptsHtml = "";
-  if (songOk) ptsHtml += '<span class="got">+1 song</span> ';
+  if (songOk) ptsHtml += `<span class="got">+${fmt(pts)} song</span> `;
   else ptsHtml += '<span class="missed">✗ song</span> ';
-  if (artistOk) ptsHtml += '<span class="got">+1 artist</span>';
+  if (artistOk) ptsHtml += `<span class="got">+${fmt(pts)} artist</span>`;
   else ptsHtml += '<span class="missed">✗ artist</span>';
+  ptsHtml += ` <span class="round-pct">— round: ${roundPct}%</span>`;
   $("reveal-points").innerHTML = ptsHtml;
-
-  $("score-label").textContent = `Score: ${state.score}`;
-  $("reveal-card").classList.remove("hidden");
 }
 
 /** Advance to the next round, or end the game if that was the last one. */
 function nextRound() {
   state.roundIdx++;
+  // in endless mode this never triggers — the End Game button does
   if (state.roundIdx >= state.totalRounds) {
     endGame();
   } else {
@@ -331,9 +372,10 @@ function nextRound() {
 /** Show final score; save a new high score (and celebrate) if beaten. */
 function endGame() {
   const hs = getHighScore();
-  $("final-score-value").textContent = state.score;
-  if (state.score > hs) {
-    setHighScore(state.score);
+  const pct = currentPct(); // average % across rounds played
+  $("final-score-value").textContent = pct + "%";
+  if (pct > hs) {
+    setHighScore(pct);
     $("new-highscore").classList.remove("hidden");
   } else {
     $("new-highscore").classList.add("hidden");
@@ -343,21 +385,23 @@ function endGame() {
 }
 
 // ---------------- wiring ----------------
-// Event listeners: source toggle, snippet +buttons, play/submit/next/start,
+// Event listeners: filter toggle, snippet +buttons, play/submit/next/start/end,
 // and Enter-to-submit in either guess box.
 
-document.querySelectorAll('input[name="source"]').forEach((r) =>
-  r.addEventListener("change", () => {
-    const isFilter = document.querySelector('input[name="source"]:checked').value === "filter";
-    $("filter-box").classList.toggle("hidden", !isFilter);
-  })
-);
+$("filter-toggle").addEventListener("change", () => {
+  $("filter-box").classList.toggle("hidden", !$("filter-toggle").checked);
+});
 
 document.querySelectorAll(".btn-inc").forEach((b) =>
   b.addEventListener("click", () => {
     state.snippetLen += parseFloat(b.dataset.inc); // cumulative: taps stack
     // avoid float drift (0.1+0.25 etc.)
     state.snippetLen = Math.round(state.snippetLen * 100) / 100;
+    // cap at MAX_SNIPPET — longer listens are worth less, so no reason to go further
+    if (state.snippetLen > MAX_SNIPPET) {
+      state.snippetLen = MAX_SNIPPET;
+      document.querySelectorAll(".btn-inc").forEach((x) => (x.disabled = true));
+    }
     updateSnippetDisplay();
   })
 );
@@ -365,6 +409,7 @@ document.querySelectorAll(".btn-inc").forEach((b) =>
 $("play-btn").addEventListener("click", playSnippet);
 $("submit-btn").addEventListener("click", submitGuess);
 $("next-btn").addEventListener("click", nextRound);
+$("end-btn").addEventListener("click", endGame);
 $("start-btn").addEventListener("click", startGame);
 $("again-btn").addEventListener("click", () => showScreen("home"));
 
