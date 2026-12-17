@@ -132,7 +132,7 @@ h1 { font-size: 2rem; margin-bottom: 24px; } /* breathing room above the high-sc
 /* Apply commits; × / backdrop discard — keep them visually distinct */
 .filter-apply { width: 100%; margin-top: 24px; padding: 12px; }
 
-select, input[type="text"] {
+input[type="text"] {
   background: #1f0e16;
   border: 1px solid var(--card-border);
   color: var(--text);
@@ -141,25 +141,56 @@ select, input[type="text"] {
   font-size: 0.95rem;
   width: 100%;
 }
-select:focus, input[type="text"]:focus { outline: none; border-color: var(--accent); }
+input[type="text"]:focus { outline: none; border-color: var(--accent); }
 
-/* Filter dropdowns use NATIVE rendering on purpose.
-   WebKit has a long-standing bug where `appearance:none` selects (and any
-   custom-styled option lists) render their popup options blank/transparent —
-   the space is there but you can't see the text. So we keep the default
-   appearance + native arrow, and rely on `color-scheme: dark` (see :root)
-   to make the OS-drawn popup dark with light text instead.
-   Only the closed box gets theme colors here. */
-.filter-panel select {
-  background-color: #1f0e16;
+/* ---------- custom dropdowns (filter panel) ----------
+   Built from plain divs instead of <select>: WebKit renders native select
+   popups blank/transparent in some builds, and these are fully ours to style.
+   The option list is absolutely positioned inside the panel. */
+.dd { position: relative; }
+.dd-btn {
+  width: 100%;
+  text-align: left;
+  background: #1f0e16;
   color: var(--text);
+  border: 1px solid var(--card-border);
+  border-radius: 8px;
+  padding: 10px 32px 10px 12px; /* right room for the arrow */
+  font-size: 0.95rem;
+  cursor: pointer;
+  position: relative;
 }
-/* Belt-and-braces for Safari: -webkit-text-fill-color overrides `color`
-   on form controls, so set it explicitly too (harmless elsewhere). */
-.filter-panel select,
-.filter-panel option {
-  -webkit-text-fill-color: var(--text);
+.dd-btn:hover { border-color: var(--accent); }
+/* dropdown arrow (pure CSS, no image) */
+.dd-btn::after {
+  content: "▾";
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
 }
+.dd-list {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 70; /* above the panel and everything else */
+  max-height: 220px;
+  overflow-y: auto;
+  background: #24101a;
+  border: 1px solid var(--card-border);
+  border-radius: 8px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+}
+.dd-opt {
+  padding: 9px 12px;
+  color: var(--text);
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+.dd-opt:hover { background: var(--burgundy); }
+.dd-opt.selected { color: var(--accent); font-weight: 600; }
 
 .status-line { color: var(--muted); font-size: 0.85rem; margin-top: 14px; min-height: 1.2em; }
 

@@ -153,7 +153,6 @@ async function loadLibrary() {
     const res = await fetch("/api/library");
     const data = await readJson(res);
     state.library = data.tracks || [];
-    populateGenres();
     // reflect the active library folder + track count on the picker button
     // (this also runs at startup, so the default ~/Music shows up there too)
     const full = (data.dirs && data.dirs[0]) || "";
@@ -176,40 +175,63 @@ async function loadLibrary() {
   }
 }
 
-/** Rebuild the genre dropdown from whatever genres exist in the library,
- *  then refresh the artist list to match. */
-function populateGenres() {
-  const sel = $("genre-select");
-  const prev = sel.value;
-  sel.innerHTML = '<option value="">All genres</option>';
-  const genres = [...new Set(state.library.map((t) => t.genre).filter(Boolean))].sort();
-  for (const g of genres) {
-    const opt = document.createElement("option");
-    opt.value = g;
-    opt.textContent = g;
-    sel.appendChild(opt);
+// ---------------- filter dropdowns (custom-built) ----------------
+// Native <select> popups render invisibly in some WebKit builds, so the
+// genre/artist pickers are plain divs we fully control — same data, no bugs.
+
+const filterDraft = { genre: "", artist: "" }; // edits live here until Apply
+
+/** Values offered by one dropdown: genres from the library; artists narrowed
+ *  to the draft genre (or everyone when "All genres" is picked). */
+function dropdownValues(kind) {
+  if (kind === "genre") {
+    return [...new Set(state.library.map((t) => t.genre).filter(Boolean))].sort();
   }
-  if ([...sel.options].some((o) => o.value === prev)) sel.value = prev; // keep choice
-  populateArtists();
+  const tracks = filterDraft.genre
+    ? state.library.filter((t) => t.genre === filterDraft.genre)
+    : state.library;
+  return [...new Set(tracks.map((t) => t.artist).filter(Boolean))]
+    .sort((a, b) => a.localeCompare(b));
 }
 
-/** Rebuild the artist dropdown with every artist in the library — narrowed
- *  to the currently selected genre, if any. Selection is kept when still valid. */
-function populateArtists() {
-  const sel = $("artist-select");
-  const prev = sel.value;
-  const genre = $("genre-select").value;
-  const tracks = genre ? state.library.filter((t) => t.genre === genre) : state.library;
-  const artists = [...new Set(tracks.map((t) => t.artist).filter(Boolean))]
-    .sort((a, b) => a.localeCompare(b));
-  sel.innerHTML = '<option value="">All artists</option>';
-  for (const a of artists) {
-    const opt = document.createElement("option");
-    opt.value = a;
-    opt.textContent = a;
-    sel.appendChild(opt);
+/** Rebuild one dropdown's option list + button label from the current draft. */
+function renderDropdown(kind) {
+  const allLabel = kind === "genre" ? "All genres" : "All artists";
+  const list = $(kind + "-list");
+  list.innerHTML = "";
+  const addOpt = (value, label) => {
+    const div = document.createElement("div");
+    div.className = "dd-opt" + (value === filterDraft[kind] ? " selected" : "");
+    div.textContent = label;
+    div.addEventListener("click", () => pickDropdown(kind, value));
+    list.appendChild(div);
+  };
+  addOpt("", allLabel); // the "All …" reset option
+  dropdownValues(kind).forEach((v) => addOpt(v, v));
+  $(kind + "-btn").textContent = filterDraft[kind] || allLabel;
+}
+
+/** Choose a value: update the draft, re-render both lists (changing genre can
+ *  invalidate the artist pick), and close this dropdown. */
+function pickDropdown(kind, value) {
+  filterDraft[kind] = value;
+  // if the picked artist no longer exists under the new genre, reset it
+  if (kind === "genre" && filterDraft.artist &&
+      !dropdownValues("artist").includes(filterDraft.artist)) {
+    filterDraft.artist = "";
   }
-  if ([...sel.options].some((o) => o.value === prev)) sel.value = prev; // keep choice
+  renderDropdown("genre");
+  renderDropdown("artist");
+  $(kind + "-list").classList.add("hidden");
+}
+
+/** Open/close a dropdown's option list — only one open at a time. */
+function toggleDropdown(kind) {
+  const list = $(kind + "-list");
+  const willOpen = list.classList.contains("hidden");
+  $("genre-list").classList.add("hidden");
+  $("artist-list").classList.add("hidden");
+  if (willOpen) list.classList.remove("hidden");
 }
 
 // ---------------- game setup ----------------
@@ -305,6 +327,42 @@ function updateScoreLabel() {
   $("score-label").textContent = `Score: ${currentPct()}%`;
 }
 
+// ---------------- first-note detection ----------------
+// Snippets start at the first audible note, not at baked-in silence: each
+// track is decoded once with Web Audio, scanned for the first loud block,
+// and the offset is cached per track id (0 if decoding fails or no silence).
+
+const SILENCE_THRESHOLD = 0.01; // ~-40 dBFS peak amplitude counts as silence
+const SCAN_BLOCK_SEC = 0.05;    // scan resolution: 50 ms blocks
+let audioCtx = null;            // lazy AudioContext, only for decoding
+const startOffsets = {};        // trackId → Promise<number of seconds>
+
+/** Seconds of leading silence to skip before the first note (cached). */
+function detectStartOffset(track) {
+  if (!(track.id in startOffsets)) {
+    startOffsets[track.id] = (async () => {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const res = await fetch("/audio/" + track.id);
+        const decoded = await audioCtx.decodeAudioData(await res.arrayBuffer());
+        const data = decoded.getChannelData(0);
+        const block = Math.max(1, Math.floor(decoded.sampleRate * SCAN_BLOCK_SEC));
+        for (let i = 0; i < data.length; i += block) {
+          let peak = 0;
+          const end = Math.min(i + block, data.length);
+          for (let j = i; j < end; j++) {
+            const v = Math.abs(data[j]);
+            if (v > peak) peak = v;
+          }
+          if (peak > SILENCE_THRESHOLD) return i / decoded.sampleRate;
+        }
+      } catch { /* undecodable format → just start at 0 */ }
+      return 0;
+    })();
+  }
+  return startOffsets[track.id];
+}
+
 // ---------------- playback ----------------
 
 /** Stop any snippet currently playing and cancel its rAF loop. */
@@ -314,17 +372,20 @@ function stopPlayback() {
   audio.pause();
 }
 
-/** Play the first `snippetLen` seconds of the current track from 0:00.
- *  Can be pressed any number of times — each press restarts the snippet
- *  at whatever cumulative length the +buttons currently show. */
-function playSnippet() {
+/** Play the first `snippetLen` seconds of the current track, starting at its
+ *  first audible note (leading silence is skipped — see detectStartOffset).
+ *  Can be pressed any number of times — each press restarts the snippet at
+ *  whatever cumulative length the +buttons currently show. */
+async function playSnippet() {
   const track = currentTrack();
   stopPlayback();
   audio.src = "/audio/" + track.id;
-  const stopAt = state.snippetLen; // cumulative target, e.g. 2.1 after two +1 taps
+  // first-note offset; decoded + cached on a track's first play (0 if none)
+  const offset = await detectStartOffset(track);
+  const stopAt = offset + state.snippetLen; // cumulative target from the note
 
   const startWhenReady = () => {
-    audio.currentTime = 0;
+    audio.currentTime = offset;
     audio.play().catch(() => {});
     const tick = () => {
       if (audio.paused) return;
@@ -462,19 +523,20 @@ function endGame() {
 //   • Apply button → commits the dropdown picks to state.filter and closes
 //   • × or backdrop click → discards any un-applied changes and closes
 function openFilter() {
-  // seed the draft selects from the committed settings each time we open.
-  // Order matters: genre first, rebuild artist options for it, then restore
-  // the artist pick (populateArtists() wipes and re-adds its options).
-  $("genre-select").value = state.filter.genre;
-  populateArtists();
-  $("artist-select").value = state.filter.artist;
+  // seed the drafts from the committed settings each time we open, then
+  // build both dropdown lists fresh (always reflects the current library).
+  filterDraft.genre = state.filter.genre;
+  filterDraft.artist = state.filter.artist;
+  renderDropdown("genre");
+  renderDropdown("artist");
   $("filter-overlay").classList.remove("hidden");
 }
 function applyFilter() {
+  // commit the drafts; × / backdrop-click leaves state.filter untouched
   state.filter = {
     enabled: true,
-    genre: $("genre-select").value,
-    artist: $("artist-select").value,
+    genre: filterDraft.genre,
+    artist: filterDraft.artist,
   };
   closeFilter();
 }
@@ -488,8 +550,9 @@ $("filter-close").addEventListener("click", closeFilter); // discard mode
 $("filter-overlay").addEventListener("click", (e) => {
   if (e.target === $("filter-overlay")) closeFilter(); // click outside panel
 });
-// changing genre re-populates the artist list for that genre
-$("genre-select").addEventListener("change", populateArtists);
+// custom dropdown openers — toggle their lists (one at a time)
+$("genre-btn").addEventListener("click", () => toggleDropdown("genre"));
+$("artist-btn").addEventListener("click", () => toggleDropdown("artist"));
 
 document.querySelectorAll(".btn-inc").forEach((b) =>
   b.addEventListener("click", () => {

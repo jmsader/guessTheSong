@@ -9,7 +9,9 @@ dependencies, nothing leaves your machine except optional album-art lookups.
 
 - **Full library by default**, with an optional **genre / artist filter** (or both)
 - **Selectable game length**: 5, 10, 20, or **∞ endless** (play until you hit End Game)
-- **Cumulative snippet playback**: starts at the first 0.1 s; tap **+0.1s /
+- **Cumulative snippet playback**: each clip starts at the track's **first
+  audible note** (leading silence is skipped automatically); default length
+  0.1 s — tap **+0.1s /
   +0.25s / +0.5s / +1s** to stack more time (two +1 taps → first 2.1 s plays),
   capped at **10 s**
 - Replay the snippet **as many times as you want** per round

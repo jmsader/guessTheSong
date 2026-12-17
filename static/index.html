@@ -8,7 +8,7 @@
 <title>Guess That Song 🤠</title>
 <!-- Version query (?v=…) busts browser caches after updates — bump it
      whenever app.js/style.css change so clients never run stale code. -->
-<link rel="stylesheet" href="/style.css?v=20261217e">
+<link rel="stylesheet" href="/style.css?v=20261217f">
 </head>
 <body>
 
@@ -120,16 +120,24 @@
   <div class="filter-panel">
     <button id="filter-close" class="filter-close" title="Close">×</button>
     <h2>Filter Library</h2>
-    <label class="group-label" for="genre-select">Genre</label>
-    <select id="genre-select"><option value="">All genres</option></select>
-    <label class="group-label" for="artist-select">Artist</label>
-    <!-- options are populated from the library, narrowed by the genre above -->
-    <select id="artist-select"><option value="">All artists</option></select>
+    <label class="group-label">Genre</label>
+    <!-- Custom dropdowns: native <select> popups render invisibly in some
+         WebKit builds, so these are plain divs we fully control (app.js) -->
+    <div class="dd">
+      <button type="button" class="dd-btn" id="genre-btn">All genres</button>
+      <div class="dd-list hidden" id="genre-list"></div>
+    </div>
+    <label class="group-label">Artist</label>
+    <!-- artist list is narrowed by the genre pick above -->
+    <div class="dd">
+      <button type="button" class="dd-btn" id="artist-btn">All artists</button>
+      <div class="dd-list hidden" id="artist-list"></div>
+    </div>
     <!-- Apply commits the picks; × / backdrop click discards them -->
     <button id="filter-apply" class="btn btn-primary filter-apply">Apply</button>
   </div>
 </div>
 
-<script src="/app.js?v=20261217e"></script>
+<script src="/app.js?v=20261217f"></script>
 </body>
 </html>
