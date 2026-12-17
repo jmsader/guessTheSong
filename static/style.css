@@ -137,14 +137,25 @@ select, input[type="text"] {
 }
 select:focus, input[type="text"]:focus { outline: none; border-color: var(--accent); }
 
-/* clean dropdown look inside the filter panel */
+/* clean dropdown look inside the filter panel.
+   NOTE: explicit background-color + color on both the select and its options
+   are required — with `appearance:none` (and a backdrop-filtered ancestor),
+   WebKit/Safari can otherwise render option text transparent. */
 .filter-panel select {
   appearance: none;
   -webkit-appearance: none;
+  background-color: #1f0e16;
+  color: var(--text);
+  /* custom dropdown arrow (native one is hidden by appearance:none) */
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23c09aa8'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 12px center;
   padding-right: 32px;
+}
+/* option text must be explicitly colored or WebKit renders it transparent */
+.filter-panel option {
+  background-color: #1f0e16;
+  color: var(--text);
 }
 
 .status-line { color: var(--muted); font-size: 0.85rem; margin-top: 14px; min-height: 1.2em; }
