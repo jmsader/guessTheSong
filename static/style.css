@@ -42,7 +42,7 @@ body {
   text-align: center;
 }
 
-h1 { font-size: 2rem; margin-bottom: 6px; }
+h1 { font-size: 2rem; margin-bottom: 24px; } /* breathing room above the high-score banner */
 .subtitle { color: var(--muted); margin-bottom: 24px; }
 
 .highscore {
