@@ -142,7 +142,7 @@ async function loadLibrary() {
     populateGenres();
     if (state.library.length === 0) {
       $("library-status").textContent =
-        "⚠️ No audio files found. Start the server with a music folder: python3 server.py /path/to/music";
+        "⚠️ No audio files found. Link a music folder above, or start the server with one: python3 server.py /path/to/music";
       $("start-btn").disabled = true;
     } else {
       $("library-status").textContent = `${state.library.length} tracks ready`;
@@ -472,6 +472,33 @@ $("again-btn").addEventListener("click", () => showScreen("home"));
     if (e.key === "Enter") submitGuess();
   })
 );
+
+// ---------------- music folder linking ----------------
+
+/** Tell the server to scan a new folder (saved to library.json for next time)
+ *  and reload the track list. Triggered by the Link button or Enter. */
+async function linkMusicDir() {
+  const path = $("music-dir-input").value.trim();
+  if (!path) return;
+  $("library-status").textContent = "Linking folder…";
+  try {
+    const res = await fetch("/api/library/dirs", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ path }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "link failed");
+    $("music-dir-input").value = ""; // clear on success
+    await loadLibrary();             // refresh tracks + genre dropdowns
+  } catch (e) {
+    $("library-status").textContent = `⚠️ ${e.message}`;
+  }
+}
+$("link-dir-btn").addEventListener("click", linkMusicDir);
+$("music-dir-input").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") linkMusicDir();
+});
 
 // init
 refreshHighScoreBanner();

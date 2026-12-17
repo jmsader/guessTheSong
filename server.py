@@ -476,10 +476,12 @@ LIBRARY = Library(MUSIC_DIRS)
 
 class Handler(http.server.SimpleHTTPRequestHandler):
     """Routes:
-        /api/library   → JSON track list (rescans with per-file cache)
-        /audio/<id>    → audio file, HTTP Range supported for <audio> seeking
-        /cover/<id>    → cover art bytes (embedded or iTunes fallback)
-        everything else→ static files from static/ (path-traversal guarded)
+        GET  /api/library     → JSON track list (rescans with per-file cache)
+        POST /api/library/dirs→ link a new music folder (updates library.json,
+                                rescans immediately — no server restart needed)
+        /audio/<id>           → audio file, HTTP Range supported for <audio> seeking
+        /cover/<id>           → cover art bytes (embedded or iTunes fallback)
+        everything else       → static files from static/ (path-traversal guarded)
     """
 
     def log_message(self, fmt, *args):  # quieter logs
@@ -539,7 +541,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if route == "/api/library":
             tracks = LIBRARY.scan_full()
             self._send_json({
-                "dirs": MUSIC_DIRS,
+                "dirs": LIBRARY.dirs,
                 "count": len(tracks),
                 "tracks": sorted(tracks, key=lambda t: (t["artist"].lower(), t["title"].lower())),
             })
@@ -579,6 +581,41 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self.end_headers()
             return
         self._send_file(str(fs_path))
+
+    def do_POST(self):
+        parsed = urllib.parse.urlparse(self.path)
+
+        if parsed.path == "/api/library/dirs":
+            # Link a music folder from the game UI. Safe-ish because this
+            # server only binds to 127.0.0.1 (local machine only).
+            try:
+                length = int(self.headers.get("Content-Length", 0))
+                body = json.loads(self.rfile.read(length) or b"{}")
+            except Exception:
+                self._send_json({"error": "invalid JSON body"}, 400)
+                return
+            raw = str(body.get("path", "")).strip()
+            if not raw:
+                self._send_json({"error": "no path given"}, 400)
+                return
+            path = os.path.abspath(os.path.expanduser(raw))
+            if not os.path.isdir(path):
+                self._send_json({"error": f"not a folder: {path}"}, 400)
+                return
+            # persist so the choice survives restarts, then swap it in live
+            try:
+                (PROJECT_DIR / "library.json").write_text(
+                    json.dumps({"music_dirs": [path]}, indent=2))
+            except OSError as e:
+                self._send_json({"error": f"could not save library.json: {e}"}, 500)
+                return
+            LIBRARY.dirs = [path]
+            tracks = LIBRARY.scan_full()
+            print(f"📁 Linked folder: {path} ({len(tracks)} tracks found)")
+            self._send_json({"ok": True, "dirs": [path], "count": len(tracks)})
+            return
+
+        self._send_json({"error": "not found"}, 404)
 
     do_HEAD = do_GET
 

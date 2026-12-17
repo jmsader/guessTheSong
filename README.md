@@ -44,8 +44,13 @@ The server plays audio files **on disk**. Give it one or more folders:
 python3 server.py ~/Music "~/External Drive/FLACs"
 ```
 
-If you don't pass a folder, the server looks for `library.json` next to
-`server.py`:
+**Or link a folder from the game itself:** the home screen has a *Music
+folder* box — type (or paste) a path like `~/Music/Music/Media.localized/Music`
+and hit **Link**. The server scans it immediately, no restart needed, and
+remembers your choice in `library.json` for next time.
+
+If you don't pass a folder on the command line, the server looks for
+`library.json` next to `server.py`:
 
 ```json
 { "music_dirs": ["/Users/you/Music", "/Volumes/Backup/Songs"] }

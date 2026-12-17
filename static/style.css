@@ -149,6 +149,10 @@ select:focus, input[type="text"]:focus { outline: none; border-color: var(--acce
 
 .status-line { color: var(--muted); font-size: 0.85rem; margin-top: 14px; min-height: 1.2em; }
 
+/* music-folder link row: text box + Link button side by side */
+.dir-link-row { display: flex; gap: 8px; align-items: stretch; }
+.dir-link-row input[type="text"] { flex: 1; }
+
 /* ---------- buttons ---------- */
 .btn {
   border: none;
