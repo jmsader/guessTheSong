@@ -1,0 +1,187 @@
+:root {
+  --bg: #0f1117;
+  --card: #1a1d27;
+  --card-border: #2a2e3d;
+  --text: #e8eaf0;
+  --muted: #9aa0b0;
+  --accent: #7c6cf0;
+  --accent-hover: #9184f5;
+  --green: #4ade80;
+  --red: #f87171;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  min-height: 100vh;
+}
+
+.screen { display: none; min-height: 100vh; padding: 24px; }
+.screen.active { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+
+.hidden { display: none !important; }
+
+/* ---------- home / results cards ---------- */
+.home-card {
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: 16px;
+  padding: 40px;
+  width: min(520px, 92vw);
+  text-align: center;
+}
+
+h1 { font-size: 2rem; margin-bottom: 6px; }
+.subtitle { color: var(--muted); margin-bottom: 24px; }
+
+.highscore {
+  background: rgba(124, 108, 240, 0.12);
+  border: 1px solid rgba(124, 108, 240, 0.4);
+  border-radius: 10px;
+  padding: 10px 16px;
+  margin-bottom: 24px;
+  font-weight: 600;
+}
+
+.setting-group { text-align: left; margin-bottom: 22px; }
+.group-label { display: block; font-size: 0.85rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 8px; }
+
+.radio-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.radio-row label {
+  background: #22263300;
+  border: 1px solid var(--card-border);
+  border-radius: 8px;
+  padding: 8px 14px;
+  cursor: pointer;
+  font-size: 0.95rem;
+  transition: border-color 0.15s, background 0.15s;
+}
+.radio-row label:hover { border-color: var(--accent); }
+.radio-row input { accent-color: var(--accent); margin-right: 6px; }
+
+.filter-row { display: flex; gap: 10px; }
+select, input[type="text"] {
+  background: #12141c;
+  border: 1px solid var(--card-border);
+  color: var(--text);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 0.95rem;
+  width: 100%;
+}
+select:focus, input[type="text"]:focus { outline: none; border-color: var(--accent); }
+
+.status-line { color: var(--muted); font-size: 0.85rem; margin-top: 14px; min-height: 1.2em; }
+
+/* ---------- buttons ---------- */
+.btn {
+  border: none;
+  border-radius: 10px;
+  padding: 10px 18px;
+  font-size: 1rem;
+  cursor: pointer;
+  color: var(--text);
+  background: #262a38;
+  transition: background 0.15s, transform 0.05s;
+}
+.btn:hover { background: #303548; }
+.btn:active { transform: scale(0.97); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+
+.btn-primary { background: var(--accent); font-weight: 600; }
+.btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+.btn-big { width: 100%; padding: 14px; font-size: 1.1rem; margin-top: 6px; }
+
+/* ---------- game screen ---------- */
+#screen-game.active { justify-content: flex-start; gap: 20px; padding-top: 32px; }
+
+.game-header {
+  width: min(560px, 92vw);
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.player-card, .guess-card, .reveal-card {
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: 16px;
+  padding: 28px;
+  width: min(560px, 92vw);
+  text-align: center;
+}
+
+.snippet-length { color: var(--muted); margin-bottom: 14px; }
+.snippet-length strong { color: var(--text); font-size: 1.1em; }
+
+.btn-play {
+  font-size: 1.5rem;
+  padding: 16px 48px;
+  border-radius: 999px;
+  background: var(--accent);
+  font-weight: 700;
+}
+.btn-play:hover:not(:disabled) { background: var(--accent-hover); }
+
+.increment-row { display: flex; justify-content: center; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
+.btn-inc { font-variant-numeric: tabular-nums; min-width: 76px; }
+
+.guess-card { display: flex; flex-direction: column; gap: 14px; text-align: left; }
+.guess-field label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 6px; }
+.pts { color: var(--accent); }
+
+/* ---------- feedback overlay ---------- */
+#feedback-overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(15, 17, 23, 0.55);
+  z-index: 50;
+}
+#feedback-symbol {
+  font-size: 16rem;
+  font-weight: 900;
+  line-height: 1;
+  filter: blur(7px);
+  animation: pop 0.35s ease-out;
+}
+#feedback-symbol.correct { color: var(--green); text-shadow: 0 0 60px rgba(74, 222, 128, 0.8); }
+#feedback-symbol.wrong   { color: var(--red);   text-shadow: 0 0 60px rgba(248, 113, 113, 0.8); }
+
+@keyframes pop {
+  from { transform: scale(0.4); opacity: 0; }
+  to   { transform: scale(1);   opacity: 1; }
+}
+
+/* ---------- reveal card ---------- */
+.reveal-card img {
+  width: 180px;
+  height: 180px;
+  object-fit: cover;
+  border-radius: 12px;
+  margin-bottom: 16px;
+  box-shadow: 0 8px 30px rgba(0,0,0,0.5);
+}
+.cover-placeholder {
+  width: 180px; height: 180px;
+  border-radius: 12px;
+  background: #262a38;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 4rem; color: var(--muted);
+  margin: 0 auto 16px;
+}
+.reveal-artist { color: var(--muted); margin-top: 4px; }
+.reveal-meta { color: var(--muted); font-size: 0.85rem; margin-top: 6px; }
+.reveal-points { margin: 14px 0; font-weight: 700; font-size: 1.05rem; min-height: 1.3em; }
+.reveal-points .got { color: var(--green); }
+.reveal-points .missed { color: var(--red); }
+
+/* ---------- results ---------- */
+.final-score { font-size: 1.4rem; margin-bottom: 8px; }
+.new-highscore { color: #fbbf24; font-weight: 700; margin-bottom: 16px; }
