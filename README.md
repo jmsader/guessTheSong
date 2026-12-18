@@ -151,4 +151,4 @@ quick start is a feature. Please open an issue first for larger changes.
 
 ## License
 
-Personal project — see the repo for status; add a license file before sharing publicly.
+Personal project. No open-source license has been chosen yet.
