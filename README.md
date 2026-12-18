@@ -19,8 +19,9 @@ dependencies, nothing leaves your machine except optional album-art lookups.
 - **Risk/reward scoring**: a correct field is worth **50 pts at 0.1 s**, scaling
   down linearly to **25 pts at 10 s** — the longer you listen, the less it's worth
 - Score is the **average percentage of points available across rounds**
-- Blurred green points-total (red 0 if nothing matched — and a 🍐 for a perfect
-  round!) feedback after guessing, then the answer is revealed with its album cover
+- **The answer is always revealed** after a guess, with its album cover. Your
+  result shows under it: a blurred green points total, a 🍐 for a perfect round,
+  or an animated dog photo if nothing matched
 - **High score (%)** saved in your browser and always shown on the home page
 - Reads MP3, M4A/AAC, FLAC, WAV, AIFF — embedded tags when present, filename
   fallback (`Artist - Title.mp3`) otherwise; embedded covers with an iTunes
@@ -31,30 +32,37 @@ dependencies, nothing leaves your machine except optional album-art lookups.
 ### Quick start
 
 ```bash
-python3 server.py /path/to/your/music     # one or more folders allowed
+python3 server.py
 # then open http://localhost:8765 in your browser
 ```
+
+With no folder given, it uses the last one you picked in the game, or `~/Music`
+if you haven't picked one yet.
 
 That's it — Python 3 (any recent version) is the only requirement. No pip
 installs, no npm, no build step.
 
 ### Pointing it at your music
 
-The server plays audio files **on disk**. Give it one or more folders:
+The server plays audio files **on disk**. There are two ways to choose which,
+both optional.
 
-```bash
-python3 server.py ~/Music "~/External Drive/FLACs"
-```
-
-**Or pick a folder from the game itself:** click **📁 Choose music folder…**
+**Pick a folder from the game itself:** click **📁 Choose music folder…**
 on the home screen — macOS opens its native folder dialog and the chosen
 folder is linked directly. Files are read **in place** (nothing is copied),
 the library rescans immediately, no restart needed, and the choice is
 remembered via `library.json`. (The server asks macOS for the path via
 AppleScript, which works because the game runs on your own machine.)
 
-If you don't pass a folder on the command line, the server looks for
-`library.json` next to `server.py`:
+**Or pass one or more folders on the command line.** They're used for that run
+only, instead of the saved choice:
+
+```bash
+python3 server.py ~/Music ~/"External Drive/FLACs"
+```
+
+If you don't pass a folder, the server looks for `library.json` next to
+`server.py`:
 
 ```json
 { "music_dirs": ["/Users/you/Music", "/Volumes/Backup/Songs"] }
@@ -73,7 +81,7 @@ and falls back to `~/Music` if that's missing too.
 
 | Option | Default | Meaning |
 | --- | --- | --- |
-| *(folder paths)* | `library.json` → `~/Music` | Folders to scan for audio files |
+| *(folder paths, optional)* | `library.json` → `~/Music` | Folders to scan for audio files |
 | `--port N` | `8765` | Port to serve on (binds to 127.0.0.1 only) |
 
 ### How to play
@@ -91,11 +99,12 @@ and falls back to `~/Music` if that's missing too.
    field earns points based on how much of the song you heard: guessing off a
    0.1 s clip pays **50 pts per field**; by the time you're at 10 s it's worth
    **25 pts** — so short, confident guesses are rewarded.
-4. A blurred green points total (or red 0 — 🍐 for a perfect round) flashes,
-   then the reveal card shows the correct song with its album cover and a
-   points breakdown (including that round's percentage). The game moves on to
-   the next round **automatically after 2 seconds**; hit **Next** if you want
-   to skip ahead sooner.
+4. The reveal card shows the correct song with its album cover and a points
+   breakdown (including that round's percentage). Under it you get a blurred
+   green points total, a 🍐 for a perfect round, or a dog who'll "fetch 'em next
+   time" if nothing matched. The game moves on to the next round
+   **automatically after 4 seconds**; hit **Next** if you want to skip ahead
+   sooner.
 5. In **∞ endless mode**, songs keep coming until you press **End Game** in the
    header. Your final score is the average percentage across all rounds — beat
    your high score to earn the 🏆 badge.
