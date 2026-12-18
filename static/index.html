@@ -8,7 +8,7 @@
 <title>Guess That Song 🤠</title>
 <!-- Version query (?v=…) busts browser caches after updates — bump it
      whenever app.js/style.css change so clients never run stale code. -->
-<link rel="stylesheet" href="/style.css?v=20261217o">
+<link rel="stylesheet" href="/style.css?v=20261217r">
 </head>
 <body>
 
@@ -94,26 +94,37 @@
     <p class="worth-line">Worth <strong id="master-pts" class="pts">100 pts</strong></p>
   </div>
 
-  <!-- feedback overlay: points total (green) or the zero-point dog -->
+  <!-- shown after every guess, right or wrong: the answer card on top, then
+       the points total (green), 🍐, or zero-point puppy under it.
+       Auto-advances to the next round after 4s, or click Next → to skip -->
   <div id="feedback-overlay" class="hidden">
+    <div id="reveal-card" class="reveal-card">
+      <img id="reveal-cover" src="" alt="Album cover">
+      <div id="reveal-placeholder" class="cover-placeholder hidden">♪</div>
+      <h2 id="reveal-title"></h2>
+      <p id="reveal-artist" class="reveal-artist"></p>
+      <p id="reveal-meta" class="reveal-meta"></p>
+      <p id="reveal-points" class="reveal-points"></p>
+      <button id="next-btn" class="btn btn-primary">Next →</button>
+    </div>
+
     <span id="feedback-symbol"></span>
     <!-- Zero-point consolation prize: a very good boy who'll fetch 'em next time -->
     <div id="feedback-dog" class="hidden">
-      <img src="/dog.jpg?v=20261217o" alt="A black dog in the grass">
+      <!-- The real photo (dog.jpg) cut into layers — grass, body, head — so the
+           dog can lunge for a music note and miss. Motion: .pup-* in style.css -->
+      <div class="pup" role="img" aria-label="A fluffy black dog in a blue and orange harness lunging for a music note">
+        <div class="pup-scene">
+          <img src="/dog-grass.jpg" alt="">
+          <div class="pup-body">
+            <img src="/dog-body.png" alt="">
+            <img class="pup-head" src="/dog-head.png" alt="">
+          </div>
+        </div>
+        <span class="pup-note">♫</span>
+      </div>
       <p>You'll fetch 'em next time</p>
     </div>
-  </div>
-
-  <!-- reveal card: shown after each guess; auto-advances to the next
-       round after 2s, or click Next → to skip ahead immediately -->
-  <div id="reveal-card" class="reveal-card hidden">
-    <img id="reveal-cover" src="" alt="Album cover">
-    <div id="reveal-placeholder" class="cover-placeholder hidden">♪</div>
-    <h2 id="reveal-title"></h2>
-    <p id="reveal-artist" class="reveal-artist"></p>
-    <p id="reveal-meta" class="reveal-meta"></p>
-    <p id="reveal-points" class="reveal-points"></p>
-    <button id="next-btn" class="btn btn-primary">Next →</button>
   </div>
 </section>
 
@@ -153,6 +164,6 @@
   </div>
 </div>
 
-<script src="/app.js?v=20261217o"></script>
+<script src="/app.js?v=20261217r"></script>
 </body>
 </html>

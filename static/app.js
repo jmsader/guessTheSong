@@ -309,7 +309,6 @@ function loadRound() {
   $("submit-btn").disabled = false;
   $("play-btn").disabled = false;
   document.querySelectorAll(".btn-inc").forEach((b) => (b.disabled = false));
-  $("reveal-card").classList.add("hidden");
   $("feedback-overlay").classList.add("hidden");
   stopPlayback();
 }
@@ -471,8 +470,8 @@ async function playSnippet() {
 // ---------------- guessing & scoring ----------------
 
 /** Grade the guess: song title worth 1 pt, artist worth 1 pt (fuzzy).
- *  Shows a blurred points-total overlay (green value / red 0), then reveals
- *  the answer card. */
+ *  Always shows the answer card, with the round's score feedback (points,
+ *  🍐, or puppy) under it. */
 function submitGuess() {
   if (state.answered) return; // ignore double-submits
   state.answered = true;
@@ -496,7 +495,7 @@ function submitGuess() {
   // blurred feedback overlay: the points earned this round (green), or a
   // red 0 when nothing matched — same presentation as the old ✓/✗ flash.
   // A perfect round (both fields correct, e.g. 50+50) earns a 🍐 instead,
-  // and a zero-point round swaps in the consolation dog photo instead of
+  // and a zero-point round swaps in the animated consolation puppy instead of
   // the red 0 ("You'll fetch 'em next time").
   const sym = $("feedback-symbol");
   const perfect = songOk && artistOk;
@@ -506,25 +505,23 @@ function submitGuess() {
   sym.classList.toggle("wrong", false); // hidden on zeros anyway
   sym.classList.toggle("hidden", zero);
   $("feedback-dog").classList.toggle("hidden", !zero);
+  fillReveal(track, songOk, artistOk, pts, roundPct);
   $("feedback-overlay").classList.remove("hidden");
 
   updateScoreLabel();
 
-  // linger a bit longer on the dog so the message is actually readable
-  setTimeout(() => {
-    $("feedback-overlay").classList.add("hidden");
-    showReveal(track, songOk, artistOk, pts, roundPct);
-  }, zero ? 2000 : 1100);
+  // auto-advance after a 4s look at the answer (Next still skips early)
+  clearTimeout(revealTimer);
+  revealTimer = setTimeout(nextRound, 4000);
 }
 
 // Handle for the auto-advance timer so an early Next click can cancel it
 // (otherwise the pending timeout would skip a second round).
 let revealTimer = null;
 
-/** Show the answer card: album cover (or ♪ placeholder), title/artist,
- *  and a per-field breakdown of points earned this round. The game then
- *  auto-advances to the next round after 2s; Next skips ahead early. */
-function showReveal(track, songOk, artistOk, pts, roundPct) {
+/** Fill in the answer card: album cover (or ♪ placeholder), title/artist,
+ *  and a per-field breakdown of points earned this round. */
+function fillReveal(track, songOk, artistOk, pts, roundPct) {
   const fmt = fmtPts; // trim float noise
   const cover = $("reveal-cover");
   const ph = $("reveal-placeholder");
@@ -534,6 +531,7 @@ function showReveal(track, songOk, artistOk, pts, roundPct) {
 
   const img = new Image();
   img.onload = () => {
+    if (track !== currentTrack()) return; // slow cover from an earlier round
     cover.src = img.src;
     cover.classList.remove("hidden");
     ph.classList.add("hidden");
@@ -553,14 +551,10 @@ function showReveal(track, songOk, artistOk, pts, roundPct) {
   else ptsHtml += '<span class="missed">✗ artist</span>';
   ptsHtml += ` <span class="round-pct">— round: ${roundPct}%</span>`;
   $("reveal-points").innerHTML = ptsHtml;
-
-  // auto-advance after a 2s look at the answer (Next still skips early)
-  clearTimeout(revealTimer);
-  revealTimer = setTimeout(nextRound, 2000);
 }
 
 /** Advance to the next round, or end the game if that was the last one.
- *  Called automatically 2s after the reveal (or immediately via Next). */
+ *  Called automatically 4s after the reveal (or immediately via Next). */
 function nextRound() {
   clearTimeout(revealTimer); // cancel any pending auto-advance
   state.roundIdx++;
